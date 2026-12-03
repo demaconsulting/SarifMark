@@ -32,11 +32,18 @@ Local items have parallel artifacts in:
 - Source: `src/DemaConsulting.SarifMark[/{SubsystemName}...]/{Item}.cs`
 - Tests: `test/DemaConsulting.SarifMark.Tests[/{SubsystemName}...]/{Item}Tests.cs`
 
-OTS items have integration/usage design documentation parallel to system folders:
+Runtime OTS items (shipped with the product) have integration/usage design documentation parallel to
+system folders:
 
 - Requirements: `docs/reqstream/ots/{ots-name}.yaml`
 - Design: `docs/design/ots/{ots-name}.md`
 - Verification: `docs/verification/ots/{ots-name}.md`
+
+OTS tools (build, test, and documentation tooling that never ships) have the same artifacts under `ots/tools/`:
+
+- Requirements: `docs/reqstream/ots/tools/{tool-name}.yaml`
+- Design: `docs/design/ots/tools/{tool-name}.md`
+- Verification: `docs/verification/ots/tools/{tool-name}.md`
 
 Shared package items have integration/usage design documentation parallel to system and OTS folders:
 

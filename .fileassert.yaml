@@ -4,8 +4,9 @@
 # Tags: build-notes, code-quality, code-review, design, verification, user-guide, requirements.
 #
 # NOTE: build-notes through user-guide tests provide OTS evidence for Pandoc and WeasyPrint
-# and run before ReqStream. The requirements tests run after ReqStream and validate the
-# final outputs, but do not contribute to OTS requirements evidence.
+# (and SonarScanner_AnalysisPublished for SonarScanner) and run before ReqStream. The requirements
+# tests run after ReqStream and validate the final outputs, but do not contribute to OTS requirements
+# evidence.
 
 tests:
 
@@ -70,6 +71,15 @@ tests:
             min: 1
           text:
             - contains: CodeQL
+  - name: SonarScanner_AnalysisPublished
+    description: SonarCloud report generated from the analysis that SonarScanner published
+    tags: [code-quality]
+    files:
+      - pattern: docs/code_quality/generated/sonar-quality.md
+        count: 1
+        text:
+          - contains: Sonar Analysis
+          - contains: Quality Gate Status
 
   # --- CODE REVIEW PLAN ---
   - name: Pandoc_ReviewPlanHtml

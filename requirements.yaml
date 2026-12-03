@@ -15,18 +15,24 @@ includes:
   - docs/reqstream/sarifmark/platform-requirements.yaml
   - docs/reqstream/sarifmark/program.yaml
   - docs/reqstream/quality.yaml
-  - docs/reqstream/ots/xunit-v3.yaml
-  - docs/reqstream/ots/reqstream.yaml
-  - docs/reqstream/ots/buildmark.yaml
-  - docs/reqstream/ots/versionmark.yaml
-  - docs/reqstream/ots/sonarmark.yaml
-  - docs/reqstream/ots/reviewmark.yaml
-  - docs/reqstream/ots/pandoc.yaml
-  - docs/reqstream/ots/weasyprint.yaml
-  - docs/reqstream/ots/fileassert.yaml
-  - docs/reqstream/ots/test-results.yaml
   - docs/reqstream/ots/filesystem-globbing.yaml
   - docs/reqstream/ots/help-cards.yaml
-  - docs/reqstream/ots/sysml2tools.yaml
+  - docs/reqstream/ots/test-results.yaml
+  - docs/reqstream/ots/tools/buildmark.yaml
+  - docs/reqstream/ots/tools/canvasnet.yaml
+  - docs/reqstream/ots/tools/docdown.yaml
+  - docs/reqstream/ots/tools/fileassert.yaml
+  - docs/reqstream/ots/tools/lintmark.yaml
+  - docs/reqstream/ots/tools/pandoc.yaml
+  - docs/reqstream/ots/tools/reqstream.yaml
+  - docs/reqstream/ots/tools/reviewmark.yaml
+  - docs/reqstream/ots/tools/sonarmark.yaml
+  - docs/reqstream/ots/tools/sonarscanner.yaml
+  - docs/reqstream/ots/tools/sysml2tools.yaml
+  - docs/reqstream/ots/tools/textlint.yaml
+  - docs/reqstream/ots/tools/versionmark.yaml
+  - docs/reqstream/ots/tools/weasyprint.yaml
+  - docs/reqstream/ots/tools/xunit-v3.yaml
+  - docs/reqstream/ots/tools/yamllint.yaml
   - docs/reqstream/shared/sarifmark.yaml
 root-tags: [system, quality]

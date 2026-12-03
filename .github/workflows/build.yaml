@@ -47,7 +47,7 @@ jobs:
           echo "Capturing tool versions..."
           dotnet versionmark --capture --job-id "quality" \
             --output "artifacts/versionmark-quality.json" -- \
-            dotnet git versionmark lintmark yamllint
+            dotnet git versionmark lintmark yamllint textlint docdown
           echo "✓ Tool versions captured"
 
       # === CAPTURE OTS SELF-VALIDATION RESULTS ===
@@ -66,6 +66,24 @@ jobs:
           dotnet yamllint
           --validate
           --results artifacts/yamllint-self-validation.trx
+
+      - name: Run TextLint self-validation
+        run: >
+          dotnet textlint
+          --validate
+          --results artifacts/textlint-self-validation.trx
+
+      - name: Run LintMark self-validation
+        run: >
+          dotnet lintmark
+          --validate
+          --results artifacts/lintmark-self-validation.trx
+
+      - name: Run DocDown self-validation
+        run: >
+          dotnet docdown
+          --validate
+          --results artifacts/docdown-self-validation.trx
 
       # === RUN QUALITY CHECKS ===
       # This section runs the linting and quality checks for the project.
@@ -464,6 +482,12 @@ jobs:
       - name: Create documents output directory
         shell: bash
         run: mkdir -p docs/generated
+
+      - name: Run CanvasNet self-validation
+        run: >
+          dotnet canvasnet
+          --validate
+          --results artifacts/canvasnet-self-validation.trx
 
       # === COMPILE BUILD NOTES ===
       # This section generates the Build Notes document. BuildMark and VersionMark self-validations

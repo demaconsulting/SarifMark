@@ -1,0 +1,23 @@
+---
+# DocDown OTS requirements
+
+sections:
+  - title: OTS Software Requirements
+    sections:
+      - title: DocDown Requirements
+        requirements:
+          - id: SarifMark-OTS-DocDown-Extract
+            title: DocDown shall extract the text of PDF and Microsoft Office documents to Markdown.
+            justification: |
+              The docdown skill lets the development agents read reference documents such as
+              specifications and data sheets in PDF, Word, Excel, PowerPoint and Visio formats as
+              Markdown, without installing other document libraries. The self-validation tests
+              confirm the tool runs and round-trips each supported document format.
+            tags: [ots]
+            tests:
+              - DocDownTool_Version
+              - pdf.parseRoundTrip
+              - word.openxml.parseRoundTrip
+              - excel.openxml.parseRoundTrip
+              - powerpoint.openxml.parseRoundTrip
+              - visio.openxml.parseRoundTrip

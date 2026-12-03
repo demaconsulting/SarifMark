@@ -12,4 +12,7 @@ package SarifMark_SarifResults {
             requirementFiles = ("docs/reqstream/sarifmark/sarif/sarif-results.yaml");
         }
     }
+
+    // Filters findings by glob pattern with the FileSystemGlobbing Matcher
+    dependency SarifResults to OtsDependencies::FileSystemGlobbingPackage;
 }

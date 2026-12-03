@@ -1,0 +1,30 @@
+---
+# LintMark OTS requirements
+
+sections:
+  - title: OTS Software Requirements
+    sections:
+      - title: LintMark Requirements
+        requirements:
+          - id: SarifMark-OTS-LintMark-Lint
+            title: LintMark shall report Markdown files that violate the rules configured in .lintmark.yaml.
+            justification: |
+              DemaConsulting.LintMark checks every Markdown file of the repository in lint.ps1, the
+              CI merge gate, so formatting problems fail the build before they reach the published
+              documents. The self-validation tests confirm clean files pass, violations are reported,
+              and the configuration is honored.
+            tags: [ots]
+            tests:
+              - LintMark_CleanFileNoFindings
+              - LintMark_ViolationsReported
+              - LintMark_ConfigurationHonored
+
+          - id: SarifMark-OTS-LintMark-Fix
+            title: LintMark shall rewrite fixable Markdown problems to the canonical form.
+            justification: |
+              fix.ps1 runs 'dotnet lintmark --fix' so formatting problems are repaired automatically
+              and only problems that need a human decision reach the lint gate. The self-validation
+              test LintMark_FixRewritesToCanonicalForm confirms fixable problems are rewritten.
+            tags: [ots]
+            tests:
+              - LintMark_FixRewritesToCanonicalForm

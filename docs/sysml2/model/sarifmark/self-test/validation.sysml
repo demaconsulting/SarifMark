@@ -12,4 +12,7 @@ package SarifMark_Validation {
             requirementFiles = ("docs/reqstream/sarifmark/self-test/validation.yaml");
         }
     }
+
+    // Writes the self-validation results as TRX or JUnit files with TestResults
+    dependency Validation to OtsDependencies::TestResultsPackage;
 }
