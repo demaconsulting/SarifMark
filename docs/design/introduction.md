@@ -3,8 +3,7 @@
 SarifMark is a .NET command-line tool that generates markdown reports from SARIF (Static Analysis Results
 Interchange Format) 2.1.0 files. This document describes the design of the SarifMark software system,
 covering the architecture and detailed design of all local software items — system, subsystems, and
-units — the integration and usage design for all OTS software items used in the project pipeline, and
-the integration and usage design for all shared package dependencies.
+units — and the integration and usage design for all OTS software items used in the project pipeline.
 
 ## Purpose
 
@@ -31,10 +30,9 @@ OTS items:
   **SysML2Tools**, **VersionMark**, **WeasyPrint**, **xUnit v3**: integration and usage design for each OTS
   software item used in the project pipeline.
 
-Shared packages:
-
-- **SarifMark (released version)**: integration and usage design for the released version of SarifMark
-  consumed in the CI pipeline to generate the CodeQL quality report.
+The CI pipeline converts this repository's own CodeQL results with the SarifMark built by the same run, after
+its unit tests and self-validation pass. That use is covered by the local SarifMark items, not by a separate
+dependency.
 
 This document does not cover test projects, the CI/CD pipeline configuration, installation procedures,
 end-user usage patterns, or the internal design of OTS items.
@@ -72,7 +70,6 @@ file into a markdown report and an exit code](architecture.svg)
     - **Utilities/** - tests for the Utilities subsystem
 - **docs/design/ots/** - runtime OTS item integration and usage design documents
 - **docs/design/ots/tools/** - OTS tool integration and usage design documents
-- **docs/design/shared/** - shared package integration and usage design documents
 
 ## Companion Artifact Structure
 
@@ -99,12 +96,6 @@ OTS tools (build, test, and documentation tooling that never ships) have the sam
 - Requirements: `docs/reqstream/ots/tools/{tool-name}.yaml`
 - Design: `docs/design/ots/tools/{tool-name}.md`
 - Verification: `docs/verification/ots/tools/{tool-name}.md`
-
-Shared package items have integration and usage design documentation parallel to system and OTS folders:
-
-- Requirements: `docs/reqstream/shared/{name}.yaml`
-- Design: `docs/design/shared/{name}.md`
-- Verification: `docs/verification/shared/{name}.md`
 
 Review-sets: defined in `.reviewmark.yaml`
 

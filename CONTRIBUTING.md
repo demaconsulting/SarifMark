@@ -174,6 +174,18 @@ dotnet run --project src/DemaConsulting.SarifMark \
   --configuration Release --framework net10.0 --no-build -- --validate
 ```
 
+#### Self-Hosting in CI
+
+SarifMark converts this repository's own CodeQL results with the tool it has just built, never a pinned earlier
+release: it is not in `.config/dotnet-tools.json`. The `build-docs` job runs after the build and integration-test
+jobs, installs the package built by this run from the uploaded artifact (the only package source), self-validates it,
+and generates the CodeQL quality report with it. To produce the same report locally, run the built tool:
+
+```bash
+dotnet run --project src/DemaConsulting.SarifMark --framework net10.0 -- \
+  --sarif <file.sarif> --report <report.md>
+```
+
 ## Documentation
 
 ### Markdown Guidelines

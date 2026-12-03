@@ -33,5 +33,4 @@ includes:
   - docs/reqstream/ots/tools/weasyprint.yaml
   - docs/reqstream/ots/tools/xunit-v3.yaml
   - docs/reqstream/ots/tools/yamllint.yaml
-  - docs/reqstream/shared/sarifmark.yaml
 root-tags: [system, quality]

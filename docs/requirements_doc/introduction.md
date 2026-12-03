@@ -5,8 +5,8 @@ This document lists all requirements for SarifMark.
 ## Purpose
 
 To provide a complete, traceable record of all requirements for SarifMark,
-including requirements at the system, subsystem, and unit levels, plus OTS and
-Shared Package requirements.
+including requirements at the system, subsystem, and unit levels, plus OTS
+requirements.
 
 ## Scope
 

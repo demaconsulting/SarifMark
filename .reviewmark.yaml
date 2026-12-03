@@ -63,7 +63,6 @@ reviews:
       - docs/design/introduction.md
       - docs/design/sarifmark.md
       - docs/design/ots.md
-      - docs/design/shared.md
       - docs/verification/introduction.md
       - docs/verification/sarifmark.md
       - test/**/IntegrationTests.cs
@@ -81,7 +80,6 @@ reviews:
       - docs/design/sarifmark.md
       - docs/design/sarifmark/**/*.md
       - docs/design/ots.md
-      - docs/design/shared.md
 
   - id: SarifMark-Verification
     title: Review that SarifMark Verification is Consistent and Complete
@@ -92,7 +90,6 @@ reviews:
       - docs/verification/sarifmark.md
       - docs/verification/sarifmark/**/*.md
       - docs/verification/ots.md
-      - docs/verification/shared.md
 
   - id: SarifMark-AllRequirements
     title: Review that All SarifMark Requirements are Complete
@@ -391,11 +388,3 @@ reviews:
       - docs/reqstream/ots/help-cards.yaml
       - docs/design/ots/help-cards.md
       - docs/verification/ots/help-cards.md
-
-  # Shared Packages
-  - id: Shared-SarifMark
-    title: Review that Shared SarifMark Package Provides Required Functionality
-    paths:
-      - docs/reqstream/shared/sarifmark.yaml
-      - docs/design/shared/sarifmark.md
-      - docs/verification/shared/sarifmark.md
