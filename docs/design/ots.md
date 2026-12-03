@@ -36,8 +36,8 @@ OTS tools build, test, and document the tool but never ship. They are parts of t
 - xUnit v3 (*xunit-v3.md*) — unit-testing framework
 - YamlLint (*yamllint.md*) — YAML lint and auto-fix tool
 
-The earlier SarifMark release that converts the repository's own CodeQL results is a Shared Package,
-documented in the Shared Packages section, not an OTS tool. DocDown, in the tool manifest for the
+The repository's own CodeQL results are converted by the SarifMark built in the same CI run, after its tests and
+self-validation pass, so SarifMark is not an OTS tool or dependency of itself. DocDown, in the tool manifest for the
 development agents' `docdown` skill, is never run by the build or CI and is not modeled as an OTS tool.
 
 ## Selection Criteria

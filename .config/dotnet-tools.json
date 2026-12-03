@@ -50,12 +50,6 @@
         "fileassert"
       ]
     },
-    "demaconsulting.sarifmark": {
-      "version": "2.0.0-beta.2",
-      "commands": [
-        "sarifmark"
-      ]
-    },
     "demaconsulting.sonarmark": {
       "version": "2.0.0-beta.2",
       "commands": [

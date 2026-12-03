@@ -63,7 +63,10 @@ yet cover something.
 
 # Key Configuration Files
 
-- **`.config/dotnet-tools.json`** - Local tool manifest for Continuous Compliance tools
+- **`.config/dotnet-tools.json`** - Local tool manifest for Continuous Compliance tools. SarifMark itself is not pinned
+  here: wherever the shared standards say `dotnet sarifmark`, run the tool built from this repository with
+  `dotnet run --project src/DemaConsulting.SarifMark --framework net10.0 -- <args>` (for example `... -- help`). CI's
+  `build-docs` job installs the package built by the same run, after its tests and `--validate` pass
 - **`.editorconfig`** - Code formatting rules
 - **`.clang-format`** - C/C++ formatting (if applicable)
 - **`.textlint.yaml`** - Spell-check configuration and technical term dictionary (TextLint)

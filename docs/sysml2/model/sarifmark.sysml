@@ -5,7 +5,6 @@ package SarifMark {
     public import SarifMark_SelfTestSubsystem::*;
     public import SarifMark_UtilitiesSubsystem::*;
     private import OtsDependencies::*;
-    private import SharedPackages::*;
     private import SoftwareItemMetadata::*;
 
     doc
@@ -33,7 +32,5 @@ package SarifMark {
         part testResults : TestResultsPackage;
         part filesystemGlobbing : FileSystemGlobbingPackage;
         part helpCards : HelpCardsPackage;
-
-        part sarifMarkSharedPackage : SarifMarkSharedPackage;
     }
 }

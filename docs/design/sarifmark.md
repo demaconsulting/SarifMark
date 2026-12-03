@@ -133,9 +133,10 @@ creation of the folder of every output file before it is written.
 
 ## Dependencies
 
-The system depends on the runtime OTS items and the Shared Package below. The OTS tools that
-build, test, and document it never ship and are not system dependencies; they are listed in
-*OTS Dependencies*.
+The system depends on the runtime OTS items below. The OTS tools that build, test, and document
+it never ship and are not system dependencies; they are listed in *OTS Dependencies*. The CI
+pipeline converts this repository's own CodeQL results with the SarifMark built by the same run,
+after its unit tests and self-validation pass, never a pinned earlier release.
 
 - **DemaConsulting.TestResults**: the OTS package used by the self-validation subsystem to collect, format, and
   serialize test results — see *TestResults Integration Design*
@@ -143,8 +144,6 @@ build, test, and document it never ship and are not system dependencies; they ar
   `Uri` values against user-supplied `--exclude` glob patterns — see *FileSystemGlobbing Integration Design*
 - **DemaConsulting.HelpCards**: the OTS package used by `HelpCommand` to load, validate, and serve the built-in
   help cards for the `help` command — see *HelpCards Integration Design*
-- **SarifMark**: a released version of SarifMark itself, invoked as a shared package in the
-  CI pipeline to generate the CodeQL quality report — see *SarifMark Shared Package Integration Design*
 
 ## Risk Control Measures
 
