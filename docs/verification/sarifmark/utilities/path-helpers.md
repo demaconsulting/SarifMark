@@ -65,3 +65,23 @@ path that uses `..` segments to escape the base directory (e.g., `../etc/passwd`
 `ArgumentException` is thrown with `ParamName` equal to `relativePath` and a message containing
 `"Invalid path component"`, confirming that directory traversal outside the base directory is rejected.
 This scenario is tested by `PathHelpers_SafePathCombine_PathWithParentDirectory_ThrowsArgumentException`.
+
+**PathHelpers_CreateParentDirectory_MissingFolder_CreatesFolder**: Call with a file path two folder levels
+below a folder that does not exist; assert the folder exists and the file was not created.
+This scenario is tested by `PathHelpers_CreateParentDirectory_MissingFolder_CreatesFolder`.
+
+**PathHelpers_CreateParentDirectory_ExistingFolder_KeepsContents**: Call with a file path in an existing folder
+that holds a file; assert the existing file is unchanged.
+This scenario is tested by `PathHelpers_CreateParentDirectory_ExistingFolder_KeepsContents`.
+
+**PathHelpers_CreateParentDirectory_FolderIsFile_ThrowsIOException**: Call with a file path below an existing
+file; assert an `IOException` is thrown.
+This scenario is tested by `PathHelpers_CreateParentDirectory_FolderIsFile_ThrowsIOException`.
+
+**PathHelpers_CreateParentDirectory_NullPath_ThrowsArgumentNullException**: Pass `null`; assert
+`ArgumentNullException` is thrown.
+This scenario is tested by `PathHelpers_CreateParentDirectory_NullPath_ThrowsArgumentNullException`.
+
+**PathHelpers_CreateParentDirectory_EmptyPath_ThrowsArgumentException**: Pass an empty and a blank path; assert
+`ArgumentException` is thrown for both.
+This scenario is tested by `PathHelpers_CreateParentDirectory_EmptyPath_ThrowsArgumentException`.

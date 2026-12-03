@@ -24,3 +24,14 @@ sections:
               - Utilities_SafePathHandling_PathTraversal_ThrowsException
               - Utilities_SafePathHandling_AbsolutePath_ThrowsException
               - Utilities_SafePathHandling_NullRelativePath_ThrowsException
+
+          - id: SarifMark-Utilities-OutputFolder
+            title: The Utilities subsystem shall create the missing folders of an output file path.
+            justification: >-
+              Every subsystem that writes an output file needs the same folder handling, so the
+              Utilities subsystem provides it once for all of them.
+            tags: [internal]
+            children:
+              - SarifMark-PathHelpers-OutputFolder
+            tests:
+              - Utilities_OutputFileWorkflow_MissingFolder_CreatesFolderForFile

@@ -41,3 +41,8 @@ This scenario is tested by `Utilities_SafePathHandling_AbsolutePath_ThrowsExcept
 relative path; assert `ArgumentNullException` is thrown, confirming null-argument validation works at the subsystem
 boundary.
 This scenario is tested by `Utilities_SafePathHandling_NullRelativePath_ThrowsException`.
+
+**Utilities_OutputFileWorkflow_MissingFolder_CreatesFolderForFile**: Build a safe output path below a folder
+that does not exist, call `PathHelpers.CreateParentDirectory`, and write the file; assert the file was written
+into the new folder.
+This scenario is tested by `Utilities_OutputFileWorkflow_MissingFolder_CreatesFolderForFile`.

@@ -157,11 +157,17 @@ internal sealed class Context : IDisposable
     ///     Opens the log file for writing.
     /// </summary>
     /// <param name="logFile">Log file path.</param>
-    /// <exception cref="InvalidOperationException">Thrown when the log file at <paramref name="logFile"/> cannot be opened for writing.</exception>
+    /// <remarks>
+    ///     The folder of the log file is created when it does not exist.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">Thrown when the folder of the log file at <paramref name="logFile"/> cannot be created or the file cannot be opened for writing.</exception>
     private void OpenLogFile(string logFile)
     {
         try
         {
+            // Create the folder of the log file when it does not exist
+            PathHelpers.CreateParentDirectory(logFile);
+
             // Open with AutoFlush enabled so log entries are immediately written to disk
             // even if the application terminates unexpectedly before Dispose is called
             _logWriter = new StreamWriter(logFile, append: false) { AutoFlush = true };
@@ -356,7 +362,8 @@ internal sealed class Context : IDisposable
                     return index + 1;
 
                 default:
-                    throw new ArgumentException($"Unsupported argument '{arg}'", nameof(args));
+                    // No parameter name: Program prints the message, which must not end in "(Parameter 'args')"
+                    throw new ArgumentException($"Unsupported argument '{arg}'");
             }
         }
 
@@ -377,7 +384,7 @@ internal sealed class Context : IDisposable
             // recognized as its own flag, letting a misconfigured invocation succeed silently.
             if (index >= args.Length || KnownOptionTokens.Contains(args[index]))
             {
-                throw new ArgumentException($"{arg} requires {description}", nameof(args));
+                throw new ArgumentException($"{arg} requires {description}");
             }
 
             return args[index];
@@ -396,12 +403,12 @@ internal sealed class Context : IDisposable
         {
             if (index >= args.Length || KnownOptionTokens.Contains(args[index]))
             {
-                throw new ArgumentException($"{arg} requires a depth argument", nameof(args));
+                throw new ArgumentException($"{arg} requires a depth argument");
             }
 
             if (!int.TryParse(args[index], out var value) || value < 1 || value > 6)
             {
-                throw new ArgumentException($"{arg} requires an integer between 1 and 6", nameof(args));
+                throw new ArgumentException($"{arg} requires an integer between 1 and 6");
             }
 
             return value;

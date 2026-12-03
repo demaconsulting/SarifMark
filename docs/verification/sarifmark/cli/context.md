@@ -139,9 +139,9 @@ This scenario is tested by `Context_Create_QuestionMarkHelpFlag_SetsHelpTrue`.
 **Context_Create_ShortHelpFlag_SetsHelpTrue**: Pass `-h`; assert `Help` is `true`.
 This scenario is tested by `Context_Create_ShortHelpFlag_SetsHelpTrue`.
 
-**Context_Create_InvalidLogFilePath_ThrowsInvalidOperationException**: Pass `--log` with a path whose
-parent directory does not exist; assert `InvalidOperationException` is thrown with a message containing
-"Failed to open log file".
+**Context_Create_InvalidLogFilePath_ThrowsInvalidOperationException**: Pass `--log` with the path of an
+existing directory, which cannot be opened as a file; assert `InvalidOperationException` is thrown with a
+message containing "Failed to open log file".
 This scenario is tested by `Context_Create_InvalidLogFilePath_ThrowsInvalidOperationException`.
 
 **Context_WriteLine_SilentMode_DoesNotWriteToConsole**: Create context with `--silent`, redirect stdout to a
@@ -171,3 +171,24 @@ This scenario is tested by `Context_Create_NoExcludeParameter_ReturnsEmptyExclud
 **Context_Create_ExcludeWithoutValue_ThrowsArgumentException**: Pass `--exclude` with no following value; assert
 `ArgumentException` is thrown.
 This scenario is tested by `Context_Create_ExcludeWithoutValue_ThrowsArgumentException`.
+
+**Context_Create_UnknownArgument_MessageHasNoParameterName**: Pass `--unknown`; assert the
+`ArgumentException` message is exactly `Unsupported argument '--unknown'`.
+This scenario is tested by `Context_Create_UnknownArgument_MessageHasNoParameterName`.
+
+**Context_Create_LogFlag_FollowedByOption_ThrowsArgumentException**: Pass `--log --silent`; assert the
+`ArgumentException` message is `--log requires a filename argument`.
+This scenario is tested by `Context_Create_LogFlag_FollowedByOption_ThrowsArgumentException`.
+
+**Context_Create_ResultsFlag_DashPrefixedValue_SetsResultsFile**: Pass `--results -results.trx`; assert the
+value that starts with `-` but is not an option name is taken as the results file.
+This scenario is tested by `Context_Create_ResultsFlag_DashPrefixedValue_SetsResultsFile`.
+
+**Context_Create_LogFlag_MissingFolder_CreatesLogFile**: Pass `--log` below a folder that does not exist and
+write a line; assert the folder and the log file were created and hold the line.
+This scenario is tested by `Context_Create_LogFlag_MissingFolder_CreatesLogFile`.
+
+**Context_Create_LogFlag_FolderCannotBeCreated_ThrowsInvalidOperationException**: Pass `--log` below an
+existing file; assert `InvalidOperationException` is thrown with a message starting with "Failed to open log
+file".
+This scenario is tested by `Context_Create_LogFlag_FolderCannotBeCreated_ThrowsInvalidOperationException`.

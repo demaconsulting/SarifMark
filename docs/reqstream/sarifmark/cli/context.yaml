@@ -216,6 +216,7 @@ sections:
                 tags: [internal]
                 tests:
                   - Context_Create_ResultsParameter_SetsResultsFile
+                  - Context_Create_ResultsFlag_DashPrefixedValue_SetsResultsFile
 
               - id: SarifMark-Context-ResultLegacyAlias
                 title: The Context unit shall accept --result as a legacy alias for --results.
@@ -282,6 +283,8 @@ sections:
                 tests:
                   - Context_Create_LogFile_OpensFileSuccessfully
                   - Context_Create_InvalidLogFilePath_ThrowsInvalidOperationException
+                  - Context_Create_LogFlag_MissingFolder_CreatesLogFile
+                  - Context_Create_LogFlag_FolderCannotBeCreated_ThrowsInvalidOperationException
 
               - id: SarifMark-Context-LogParam-MissingValue
                 title: The Context unit shall throw ArgumentException when --log is provided without a value.
@@ -294,6 +297,7 @@ sections:
                 tags: [internal]
                 tests:
                   - Context_Create_LogWithoutValue_ThrowsArgumentException
+                  - Context_Create_LogFlag_FollowedByOption_ThrowsArgumentException
 
               - id: SarifMark-Context-UnknownArgs
                 title: The Context unit shall reject unrecognized command-line arguments with an error.
@@ -305,6 +309,7 @@ sections:
                 tags: [internal]
                 tests:
                   - Context_Create_UnknownArgument_ThrowsArgumentException
+                  - Context_Create_UnknownArgument_MessageHasNoParameterName
 
               - id: SarifMark-Context-WriteLine-Console
                 title: The WriteLine method shall write the message to the console output unless the silent flag is set.

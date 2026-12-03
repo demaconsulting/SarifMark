@@ -37,6 +37,8 @@ flowchart TD
     SarifRun --> SarifFinding
     Validation -->|uses| PathHelpers
     Validation -->|calls| Program
+    Context -->|uses| PathHelpers
+    Program -->|uses| PathHelpers
 ```
 
 `Program` is the system-level entry point and dispatcher. It first offers the arguments to
@@ -45,7 +47,8 @@ Otherwise it constructs a `Context` (via `Cli`) from the command-line arguments,
 execution mode based on the parsed flags, and delegates to the appropriate subsystem. The
 `Sarif` subsystem reads SARIF 2.1.0 files and generates markdown reports. The `SelfTest`
 subsystem exercises the tool's own capabilities to confirm it is functioning correctly. The
-`Utilities` subsystem provides path-safety helpers shared across the system.
+`Utilities` subsystem provides path-safety helpers shared across the system, including the
+creation of the folder of every output file before it is written.
 
 ## External Interfaces
 
@@ -63,8 +66,14 @@ subsystem exercises the tool's own capabilities to confirm it is functioning cor
   omitted from the `--help` output.
   Exits with code 0 on success and 1 on any error or when `--enforce` detects issues.
 - *Constraints*: Unrecognized arguments cause an `ArgumentException`, producing exit code 1
-  with an error message. Value-bearing flags require a following token. Argument errors are
-  found before `--silent` and `--log` take effect, so they are always printed and never logged.
+  with an error message. Value-bearing flags require a following token, which must not be
+  another option of the tool.
+  *Error reporting and `--silent`/`--log`*: argument errors, and a log file that cannot be
+  opened, are found while the `Context` is being created, before `--silent` and `--log` take
+  effect, so they are always printed to stderr and never logged. Every error found after that
+  is reported through `Context.WriteError`: `--silent` hides it from the console, `--log`
+  records it, and the exit code is 1 either way. An exception that escapes to `Program.Main` is
+  printed to stderr like an argument error.
 
 **Help Command**: Built-in help, answered from help cards embedded in the tool assembly.
 
@@ -93,8 +102,9 @@ subsystem exercises the tool's own capabilities to confirm it is functioning cor
 - *Role*: Provider (the tool writes the file to disk)
 - *Contract*: Writes a UTF-8 markdown file containing a heading, tool attribution, file
   count, issue count, and one line per finding in compiler-style format.
-- *Constraints*: Target directory must exist and be writable. I/O errors are caught and
-  reported through the CLI output channel.
+- *Constraints*: The folder of the file is created when it does not exist. A folder that
+  cannot be created, or a file that cannot be written, is reported through `Context.WriteError`
+  and causes exit code 1.
 
 **Validation Results Output**: TRX or JUnit XML results files written by the validation mode.
 
@@ -103,7 +113,9 @@ subsystem exercises the tool's own capabilities to confirm it is functioning cor
 - *Contract*: Writes a TRX (VSTest) file when the extension is `.trx`; writes JUnit XML
   when the extension is `.xml`.
 - *Constraints*: File extension must be `.trx` or `.xml`; other extensions produce an
-  error message. I/O errors are caught and reported through the CLI output channel.
+  error message. The folder of the file is created when it does not exist. A folder that
+  cannot be created, or a file that cannot be written, is reported through `Context.WriteError`
+  and causes exit code 1.
 
 **Log File Output**: The optional log file written when `--log` is specified.
 
@@ -114,30 +126,17 @@ subsystem exercises the tool's own capabilities to confirm it is functioning cor
   Console output is still written unless `--silent` is also specified, but log file
   output is unaffected by `--silent`.
 - *Constraints*: The log file is opened for writing (truncating any existing content)
-  before any other processing begins. If the file cannot be opened, an
-  `InvalidOperationException` is thrown, reported as an error with exit code 1. The log
-  file is flushed after every write and closed when the tool exits.
+  before any other processing begins, and its folder is created when it does not exist. If
+  the folder cannot be created or the file cannot be opened, an `InvalidOperationException` is
+  thrown, reported as an error with exit code 1. The log file is flushed after every write and
+  closed when the tool exits.
 
 ## Dependencies
 
-- **xUnit v3**: the testing framework used for all automated unit and integration tests —
-  see *xUnit v3 Integration Design*
-- **BuildMark**: generates build-notes documentation from CI metadata —
-  see *BuildMark Integration Design*
-- **FileAssert**: validates generated HTML and PDF documents against acceptance criteria —
-  see *FileAssert Integration Design*
-- **Pandoc**: converts Markdown sources to HTML as part of the documentation pipeline —
-  see *Pandoc Integration Design*
-- **ReqStream**: enforces that every requirement is linked to passing test evidence —
-  see *ReqStream Integration Design*
-- **ReviewMark**: generates review plan and review report from the review configuration —
-  see *ReviewMark Integration Design*
-- **SonarMark**: retrieves and renders SonarCloud quality-gate metrics —
-  see *SonarMark Integration Design*
-- **VersionMark**: captures and publishes tool-version information —
-  see *VersionMark Integration Design*
-- **WeasyPrint**: converts HTML documents to PDF —
-  see *WeasyPrint Integration Design*
+The system depends on the runtime OTS items and the Shared Package below. The OTS tools that
+build, test, and document it never ship and are not system dependencies; they are listed in
+*OTS Dependencies*.
+
 - **DemaConsulting.TestResults**: the OTS package used by the self-validation subsystem to collect, format, and
   serialize test results — see *TestResults Integration Design*
 - **Microsoft.Extensions.FileSystemGlobbing**: the OTS package used by `SarifResults.Exclude` to match finding
@@ -168,7 +167,8 @@ The primary analysis data flow from SARIF input to markdown output:
 6. If `--exclude` glob patterns were supplied, `SarifResults.Exclude` removes findings whose
    `Uri` matches any of the patterns before enforcement or report generation.
 7. `SarifResults.ToMarkdown` traverses the record graph and produces a UTF-8 markdown string.
-8. If `--report` was supplied, the markdown string is written to the specified file with
+8. If `--report` was supplied, the folder of the report file is created with
+   `PathHelpers.CreateParentDirectory` and the markdown string is written to the file with
    `File.WriteAllText`.
 9. If `--enforce` is set and issues were found, `Context.WriteError` sets the exit code to 1.
 10. `Program.Main` returns `Context.ExitCode` to the shell.
@@ -186,29 +186,34 @@ analysis flow end-to-end using a mock SARIF file and verifies the output.
 - Heading depth parameter must be an integer between 1 and 6 inclusive.
 - All path-combination operations on externally supplied paths use `PathHelpers.SafePathCombine`
   to prevent path-traversal vulnerabilities.
+- Output folders: every output file path (log, results, report) is passed to
+  `PathHelpers.CreateParentDirectory` before the file is written, so a missing folder is created
+  the same way for every output.
 
 ## Error Handling
 
 Errors are handled at three levels:
 
 1. **Argument errors** (`ArgumentException`): thrown by `Context.Create` when the command-line
-   arguments are invalid (unrecognized flags, missing values, non-integer depth). Caught in
-   `Program.Main` and written to stderr with exit code 1.
+   arguments are invalid (unrecognized flags, missing values, an option of the tool given as a
+   value, non-integer depth). Caught in `Program.Main` and written to stderr as `Error: {message}`
+   with exit code 1.
 
-2. **Operation errors** (`InvalidOperationException`): thrown by subsystems when a runtime
-   precondition fails (e.g., log file cannot be opened, SARIF file is structurally invalid).
-   Caught in `Program.Main` and written to stderr with exit code 1.
+2. **Expected failures** (see `Program.IsExpectedError`): operation errors
+   (`InvalidOperationException`, e.g., the log file cannot be opened or the SARIF file is
+   structurally invalid), file-system errors (`IOException` and its subclasses,
+   `UnauthorizedAccessException`), bad-data errors (`FormatException`, `InvalidDataException`),
+   and SARIF parser errors (`JsonException`). Caught in `Program.Main` and written to stderr as
+   `Error: {message}` with exit code 1.
 
-3. **Unexpected exceptions**: any exception not of the two types above propagates unhandled
-   from `Program.Main`, causing the .NET runtime to write a crash report and return a non-zero
-   exit code. Unexpected exceptions are intentionally not caught so they surface as unhandled
-   errors and aid debugging.
+3. **Unexpected exceptions**: any other exception is written to stderr as
+   `Unexpected error: {message}` and re-thrown from `Program.Main`, causing the .NET runtime to
+   write a crash report and return a non-zero exit code, so it surfaces as an unhandled error and
+   aids debugging.
 
-Only `ArgumentException` and `InvalidOperationException` represent expected user-facing error
-conditions. All other exception types indicate programming errors or environmental failures that
-should not be silently swallowed. See the unit-level Error Handling sections in the
-*Program*, *Context*, *SarifResults*, and *Validation* unit design documents for
-per-subsystem error-handling detail.
+Only the expected failures above represent user-facing error conditions. All other exception types indicate programming
+errors that should not be silently swallowed. See the unit-level Error Handling sections in the *Program*, *Context*,
+*SarifResults*, and *Validation* unit design documents for per-subsystem error-handling detail.
 
 ## Report Format
 

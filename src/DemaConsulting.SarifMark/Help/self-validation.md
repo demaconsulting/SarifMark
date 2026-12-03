@@ -50,7 +50,8 @@ shows the heading it got, as [[#depth]] shows.
 
 **Results files.** `--results <file>` also writes the outcome; the extension chooses the format. `.trx` writes a
 Visual Studio TRX file and `.xml` writes JUnit XML, both readable by CI test-report tasks. Any other extension is an
-error after the tests ran ([[#bad-extension]]). The folder of the file must exist.
+error after the tests ran ([[#bad-extension]]).
+A missing folder of the file is created.
 
 **Evidence.** The tests have stable names, `SarifMark_SarifReading`, `SarifMark_MarkdownReportGeneration`, and
 `SarifMark_Enforcement`, so a requirements file can list them as the tests that prove the tool works in its

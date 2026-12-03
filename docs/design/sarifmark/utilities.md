@@ -14,7 +14,8 @@ from path-traversal vulnerabilities when constructing paths from externally supp
 The subsystem contains a single unit:
 
 - **PathHelpers**: a static utility class providing a safe path-combination method that
-  verifies the resolved path stays within the base directory.
+  verifies the resolved path stays within the base directory, and a method that creates the
+  missing folder of an output file before it is written.
 
 ### Interfaces
 
@@ -30,10 +31,22 @@ The subsystem contains a single unit:
   resolved combined path must not escape the base directory; violations throw
   `ArgumentException` identifying `relativePath` as the problematic parameter.
 
+**PathHelpers.CreateParentDirectory**: Creates the missing folder of an output file path.
+
+- *Type*: In-process .NET static method
+- *Role*: Provider
+- *Contract*: Accepts `string filePath`; creates every missing folder on the path of the file;
+  leaves an existing folder as it is; does not create the file.
+- *Constraints*: The path must not be null (throws `ArgumentNullException`), empty, or blank
+  (throws `ArgumentException`). A folder that cannot be created throws `IOException` or
+  `UnauthorizedAccessException`, which the caller reports.
+
 ### Design
 
 The `Utilities` subsystem contains a single unit (`PathHelpers`) so there is no inter-unit
-data flow. `PathHelpers.SafePathCombine` is a pure utility method with no side effects:
+data flow. `PathHelpers.CreateParentDirectory` is called by `Context` (log file), `Validation`
+(results file), and `Program` (report file) before each output file is written.
+`PathHelpers.SafePathCombine` is a pure utility method with no side effects:
 
 1. Both arguments are validated for null using `ArgumentNullException.ThrowIfNull`.
 2. `Path.Combine(basePath, relativePath)` produces the candidate combined path.

@@ -26,7 +26,9 @@ command-line arguments.
 - *Contract*: Accepts `string[] args`; returns a `Context` with all flags and parameters
   parsed, and the log file opened if `--log` was specified.
 - *Constraints*: `args` must not be null. Throws `ArgumentException` for unrecognized or
-  malformed arguments; throws `InvalidOperationException` if the log file cannot be opened.
+  malformed arguments; throws `InvalidOperationException` if the folder of the log file cannot be
+  created or the log file cannot be opened. The folder of the log file is created when it does
+  not exist.
 
 **Context.WriteLine**: Writes a message to the console and optional log file.
 
