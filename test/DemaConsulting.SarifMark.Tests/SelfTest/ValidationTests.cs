@@ -377,19 +377,27 @@ public class ValidationTests
                 Validation.Run(context);
             }
 
-            // Assert: the header, separator, and all five value rows have one width
+            // Assert: the header, separator, and all five value rows have one width and aligned column bars
             var lines = File.ReadAllLines(logFile).ToList();
             var start = lines.FindIndex(line => line.StartsWith("| Information", StringComparison.Ordinal));
             Assert.True(start >= 0, "Information table not found");
             var rows = lines.Skip(start).Take(7).ToList();
+            Assert.Equal(7, rows.Count);
             Assert.All(rows, row => Assert.StartsWith("|", row));
             Assert.All(rows, row => Assert.Equal(rows[0].Length, row.Length));
+            var headerBars = BarPositions(rows[0]);
+            Assert.Equal(3, headerBars.Length);
+            Assert.All(rows, row => Assert.Equal(headerBars, BarPositions(row)));
             Assert.Contains(rows, row => row.StartsWith("| Time Stamp", StringComparison.Ordinal));
         }
         finally
         {
             SafeDeleteFile(logFile);
         }
+
+        // Positions of the column bars of one table line
+        static int[] BarPositions(string line) =>
+            [.. line.Select((ch, index) => (ch, index)).Where(item => item.ch == '|').Select(item => item.index)];
     }
 
     /// <summary>

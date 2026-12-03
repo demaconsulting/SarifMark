@@ -8,7 +8,6 @@ package OtsTools {
 
         part buildMark : BuildMark;
         part canvasNet : CanvasNet;
-        part docDown : DocDown;
         part fileAssert : FileAssert;
         part lintMark : LintMark;
         part pandoc : Pandoc;
@@ -41,16 +40,6 @@ package OtsTools {
             designFiles = ("docs/design/ots/tools/canvasnet.md");
             verificationFiles = ("docs/verification/ots/tools/canvasnet.md");
             requirementFiles = ("docs/reqstream/ots/tools/canvasnet.yaml");
-        }
-    }
-
-    part def DocDown {
-        doc /* OTS tool: DemaConsulting.DocDown.Tool, PDF and Office document extraction tool for the development agents. */
-
-        metadata info : SoftwareInfo {
-            designFiles = ("docs/design/ots/tools/docdown.md");
-            verificationFiles = ("docs/verification/ots/tools/docdown.md");
-            requirementFiles = ("docs/reqstream/ots/tools/docdown.yaml");
         }
     }
 

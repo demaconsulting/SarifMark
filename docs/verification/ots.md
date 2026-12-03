@@ -8,7 +8,7 @@ artifacts in `ots/`, and are verified through SarifMark's integration and unit t
 have their artifacts in `ots/tools/`, and are verified by the evidence they produce in CI, in one of three
 categories:
 
-1. **Self-validation output**: Tools that expose a `--validate` flag (BuildMark, CanvasNet, DocDown, FileAssert,
+1. **Self-validation output**: Tools that expose a `--validate` flag (BuildMark, CanvasNet, FileAssert,
    LintMark, ReqStream, ReviewMark, SonarMark, SysML2Tools, TextLint, VersionMark, YamlLint) are exercised through
    their own `--validate --results` self-validation as separate CI pipeline steps; the passing results confirm
    the tool is installed and the features the repository uses are operational.
@@ -47,8 +47,6 @@ For each OTS item, the following evidence is collected during CI pipeline execut
   Design document.
 - **CanvasNet**: The `dotnet canvasnet --validate` step produces a TRX file confirming the Pandoc filter, SVG
   rendering, and image comparison self-tests pass; every compiled document then runs the CanvasNet Pandoc filter.
-- **DocDown**: The `dotnet docdown --validate` step produces a TRX file confirming the PDF and Office extraction
-  self-tests pass.
 - **LintMark**: The `dotnet lintmark --validate` step produces a TRX file confirming the lint and fix self-tests
   pass; `lint.ps1 -All` then lints every Markdown file of the repository.
 - **SonarScanner**: The FileAssert `SonarScanner_AnalysisPublished` assertion confirms the SonarCloud report

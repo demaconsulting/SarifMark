@@ -73,7 +73,8 @@ exist; assert the TRX file is written into the new folder and exit code is 0.
 This scenario is tested by `Validation_Run_WithResultsFileInMissingFolder_WritesFile`.
 
 **Validation_Run_InformationTable_AllRowsHaveSameWidth**: Run validation with a log; assert the header,
-separator, and five value rows of the information table all have the same width.
+separator, and five value rows of the information table all have the same width and their column bars at the
+same positions.
 This scenario is tested by `Validation_Run_InformationTable_AllRowsHaveSameWidth`.
 
 **Validation_TemporaryDirectory_Create_DirectoryExists**: Construct a `TemporaryDirectory` instance; assert the

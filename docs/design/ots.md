@@ -1,6 +1,6 @@
 # OTS Dependencies
 
-SarifMark uses three runtime OTS items and sixteen OTS tools.
+SarifMark uses three runtime OTS items and fifteen OTS tools.
 
 ## Runtime OTS Items
 
@@ -22,7 +22,6 @@ OTS tools build, test, and document the tool but never ship. They are parts of t
 
 - BuildMark (*buildmark.md*) — build-notes documentation tool
 - CanvasNet (*canvasnet.md*) — diagram and image rendering tool
-- DocDown (*docdown.md*) — PDF and Office document extraction tool for the development agents
 - FileAssert (*fileassert.md*) — document assertion tool
 - LintMark (*lintmark.md*) — Markdown lint and auto-fix tool
 - Pandoc (*pandoc.md*) — Markdown-to-HTML conversion tool
@@ -38,7 +37,8 @@ OTS tools build, test, and document the tool but never ship. They are parts of t
 - YamlLint (*yamllint.md*) — YAML lint and auto-fix tool
 
 The earlier SarifMark release that converts the repository's own CodeQL results is a Shared Package,
-documented in the Shared Packages section, not an OTS tool.
+documented in the Shared Packages section, not an OTS tool. DocDown, in the tool manifest for the
+development agents' `docdown` skill, is never run by the build or CI and is not modeled as an OTS tool.
 
 ## Selection Criteria
 
@@ -48,7 +48,7 @@ All OTS packages must carry an OSI-approved open-source license that is compatib
 the MIT License under which SarifMark is distributed. Each package must demonstrate
 active maintenance through regular releases and publicly available source code.
 
-DEMA Consulting pipeline tools (BuildMark, CanvasNet, DocDown, DemaConsulting.TestResults, FileAssert, LintMark, Pandoc,
+DEMA Consulting pipeline tools (BuildMark, CanvasNet, DemaConsulting.TestResults, FileAssert, LintMark, Pandoc,
 ReqStream, ReviewMark, SonarMark, SysML2Tools, TextLint, VersionMark, WeasyPrint, YamlLint) are preferred because they
 are designed specifically for the Continuous Compliance workflow and provide documented compliance evidence that
 integrates directly with the project's traceability pipeline.

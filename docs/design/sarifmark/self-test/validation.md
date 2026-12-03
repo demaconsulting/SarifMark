@@ -29,8 +29,9 @@ local to the `Run` method call and its callees.
 and optionally calls `WriteResultsFile`.
 
 **PrintValidationHeader** (private): Writes the system-information table (tool version, machine
-name, OS version, .NET runtime, and time stamp). Every value is padded to one column width,
-50 characters or the length of the longest value, so every row of the table has the same width.
+name, OS version, .NET runtime, and time stamp). The header, separator, and every row are written
+from the same two column widths: the name column is 19 characters or the longest name, and the
+value column is 50 characters or the longest value, so every line of the table has the same width.
 
 **RunValidationTest** (private shared helper): Creates a temporary directory, writes a
 mock SARIF file, constructs a `Context`, calls `Program.Run`, reads outputs, and invokes

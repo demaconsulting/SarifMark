@@ -86,6 +86,15 @@ internal static class Validation
     private const int MinimumValueWidth = 50;
 
     /// <summary>
+    ///     Minimum width of the name column of the validation information table.
+    /// </summary>
+    /// <remarks>
+    ///     A longer name widens the whole column, header and separator included, so every line of the table
+    ///     keeps the same width.
+    /// </remarks>
+    private const int MinimumNameWidth = 19;
+
+    /// <summary>
     ///     Prints the validation header with system information.
     /// </summary>
     /// <param name="context">The context for output.</param>
@@ -103,14 +112,15 @@ internal static class Validation
             ("DotNet Runtime", RuntimeInformation.FrameworkDescription),
             ("Time Stamp", $"{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} UTC")
         ];
+        var nameWidth = Math.Max(MinimumNameWidth, rows.Max(row => row.Name.Length));
         var width = Math.Max(MinimumValueWidth, rows.Max(row => row.Value.Length));
 
-        // Write the table with every value padded to the same column width
-        context.WriteLine($"| Information         | {"Value".PadRight(width)} |");
-        context.WriteLine($"| :------------------ | :{new string('-', width - 1)} |");
+        // Write every line (header, separator, rows) from the same two column widths so all have one width
+        context.WriteLine($"| {"Information".PadRight(nameWidth)} | {"Value".PadRight(width)} |");
+        context.WriteLine($"| :{new string('-', nameWidth - 1)} | :{new string('-', width - 1)} |");
         foreach (var (name, value) in rows)
         {
-            context.WriteLine($"| {name,-19} | {value.PadRight(width)} |");
+            context.WriteLine($"| {name.PadRight(nameWidth)} | {value.PadRight(width)} |");
         }
 
         context.WriteLine("");

@@ -342,13 +342,6 @@ reviews:
       - docs/design/ots/tools/canvasnet.md
       - docs/verification/ots/tools/canvasnet.md
 
-  - id: OTS-DocDown
-    title: Review that DocDown Provides Required Functionality
-    paths:
-      - docs/reqstream/ots/tools/docdown.yaml
-      - docs/design/ots/tools/docdown.md
-      - docs/verification/ots/tools/docdown.md
-
   - id: OTS-LintMark
     title: Review that LintMark Provides Required Functionality
     paths:

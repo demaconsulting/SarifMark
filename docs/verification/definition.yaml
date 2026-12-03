@@ -33,7 +33,6 @@ input-files:
   - docs/verification/ots/test-results.md
   - docs/verification/ots/tools/buildmark.md
   - docs/verification/ots/tools/canvasnet.md
-  - docs/verification/ots/tools/docdown.md
   - docs/verification/ots/tools/fileassert.md
   - docs/verification/ots/tools/lintmark.md
   - docs/verification/ots/tools/pandoc.md

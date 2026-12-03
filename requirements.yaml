@@ -20,7 +20,6 @@ includes:
   - docs/reqstream/ots/test-results.yaml
   - docs/reqstream/ots/tools/buildmark.yaml
   - docs/reqstream/ots/tools/canvasnet.yaml
-  - docs/reqstream/ots/tools/docdown.yaml
   - docs/reqstream/ots/tools/fileassert.yaml
   - docs/reqstream/ots/tools/lintmark.yaml
   - docs/reqstream/ots/tools/pandoc.yaml

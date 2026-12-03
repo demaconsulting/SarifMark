@@ -47,7 +47,7 @@ jobs:
           echo "Capturing tool versions..."
           dotnet versionmark --capture --job-id "quality" \
             --output "artifacts/versionmark-quality.json" -- \
-            dotnet git versionmark lintmark yamllint textlint docdown
+            dotnet git versionmark lintmark yamllint textlint
           echo "✓ Tool versions captured"
 
       # === CAPTURE OTS SELF-VALIDATION RESULTS ===
@@ -79,11 +79,6 @@ jobs:
           --validate
           --results artifacts/lintmark-self-validation.trx
 
-      - name: Run DocDown self-validation
-        run: >
-          dotnet docdown
-          --validate
-          --results artifacts/docdown-self-validation.trx
 
       # === RUN QUALITY CHECKS ===
       # This section runs the linting and quality checks for the project.

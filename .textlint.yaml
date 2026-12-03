@@ -47,7 +47,6 @@ words:
   - ncipollo
   - nestings
   - netstandard
-  - openxml
   - SARIF
   - Sensmetry
   - shopt
@@ -58,7 +57,6 @@ words:
   - thirdparty
   - unidirectionality
   - venv
-  - visio
   - yamlfix
 ignorePaths:
   - '**/.git/**'
