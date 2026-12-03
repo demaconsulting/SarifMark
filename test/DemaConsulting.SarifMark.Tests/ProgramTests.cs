@@ -23,6 +23,7 @@ namespace DemaConsulting.SarifMark.Tests;
 /// <summary>
 ///     Unit tests for the Program class.
 /// </summary>
+[Collection(ConsoleCollection.Name)]
 public class ProgramTests
 {
     /// <summary>

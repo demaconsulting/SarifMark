@@ -23,6 +23,7 @@ namespace DemaConsulting.SarifMark.Tests;
 /// <summary>
 ///     Unit tests for the Context class.
 /// </summary>
+[Collection(ConsoleCollection.Name)]
 public class ContextTests
 {
     /// <summary>

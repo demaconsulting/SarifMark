@@ -21,6 +21,7 @@
 using Xunit.Sdk;
 using Xunit.v3;
 
-// Disable parallel test execution to prevent Console.Out/Console.Error redirection conflicts
-// in ProgramTests, which captures console output for assertion purposes.
+// Disable parallel test execution to prevent Console.Out/Console.Error redirection conflicts. The classes that
+// change process-wide state are also grouped in the non-parallel ConsoleCollection, so they stay serialized even if
+// assembly-wide parallelization is enabled later.
 [assembly: Parallelization(Mode = ParallelMode.None)]
