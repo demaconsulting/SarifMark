@@ -1,13 +1,44 @@
 # OTS Dependencies
 
-![OTS Items](OtsView.svg)
+SarifMark uses three runtime OTS items and fifteen OTS tools.
 
-SarifMark uses thirteen OTS software items: ten DEMA Consulting pipeline tools, the
-xUnit v3 testing framework, and the runtime packages DemaConsulting.HelpCards and
-Microsoft.Extensions.FileSystemGlobbing. All thirteen items
-are consumed as .NET tools or NuGet packages and are managed through the local tool
-manifest and the project dependency lock files. Per-item integration designs are
-documented in the `ots/` sub-folder.
+## Runtime OTS Items
+
+Runtime OTS items are linked into the tool and ship with it. They are parts of the system in
+`docs/sysml2/model/ots.sysml`, each unit that uses one declares a dependency on it, and their design
+documents are in `ots/`:
+
+- DemaConsulting.HelpCards (*help-cards.md*) — built-in help library, used by `HelpCommand`
+- DemaConsulting.TestResults (*test-results.md*) — test-result serialization library, used by `Validation`
+- Microsoft.Extensions.FileSystemGlobbing (*filesystem-globbing.md*) — glob-matching library, used by
+  `SarifResults`
+
+## OTS Tools
+
+OTS tools build, test, and document the tool but never ship. They are parts of the `Toolchain` in
+`docs/sysml2/model/tools.sysml`, and their design documents are in `ots/tools/`:
+
+![OTS Tools](ToolchainView.svg)
+
+- BuildMark (*buildmark.md*) — build-notes documentation tool
+- CanvasNet (*canvasnet.md*) — diagram and image rendering tool
+- FileAssert (*fileassert.md*) — document assertion tool
+- LintMark (*lintmark.md*) — Markdown lint and auto-fix tool
+- Pandoc (*pandoc.md*) — Markdown-to-HTML conversion tool
+- ReqStream (*reqstream.md*) — requirements traceability tool
+- ReviewMark (*reviewmark.md*) — file review enforcement tool
+- SonarMark (*sonarmark.md*) — SonarCloud quality report tool
+- SonarScanner (*sonarscanner.md*) — SonarCloud analysis scanner
+- SysML2Tools (*sysml2tools.md*) — architecture model validation and diagram rendering tool
+- TextLint (*textlint.md*) — spell-check tool
+- VersionMark (*versionmark.md*) — tool-version documentation tool
+- WeasyPrint (*weasyprint.md*) — HTML-to-PDF conversion tool
+- xUnit v3 (*xunit-v3.md*) — unit-testing framework
+- YamlLint (*yamllint.md*) — YAML lint and auto-fix tool
+
+The earlier SarifMark release that converts the repository's own CodeQL results is a Shared Package,
+documented in the Shared Packages section, not an OTS tool. DocDown, in the tool manifest for the
+development agents' `docdown` skill, is never run by the build or CI and is not modeled as an OTS tool.
 
 ## Selection Criteria
 
@@ -17,9 +48,9 @@ All OTS packages must carry an OSI-approved open-source license that is compatib
 the MIT License under which SarifMark is distributed. Each package must demonstrate
 active maintenance through regular releases and publicly available source code.
 
-DEMA Consulting pipeline tools (BuildMark, DemaConsulting.TestResults, FileAssert, Pandoc, ReqStream, ReviewMark,
-SonarMark, SysML2Tools, VersionMark, WeasyPrint) are preferred because they are designed specifically
-for the Continuous Compliance workflow and provide documented compliance evidence that
+DEMA Consulting pipeline tools (BuildMark, CanvasNet, DemaConsulting.TestResults, FileAssert, LintMark, Pandoc,
+ReqStream, ReviewMark, SonarMark, SysML2Tools, TextLint, VersionMark, WeasyPrint, YamlLint) are preferred because they
+are designed specifically for the Continuous Compliance workflow and provide documented compliance evidence that
 integrates directly with the project's traceability pipeline.
 
 Testing framework selection (xUnit v3) is based on native TRX output support, compatibility
@@ -44,8 +75,8 @@ versions; upgrades are applied by updating the manifest entry and re-running
 
 Version numbers are not recorded in design documentation; version information is captured
 in the project SBOM produced by the CI pipeline. Major version upgrades trigger a design
-review to assess whether the integration pattern documented in `ots/{item}.md` remains
-accurate. .NET tool versions are pinned in the local tool manifest.
+review to assess whether the integration pattern documented in `ots/{item}.md` or
+`ots/tools/{tool}.md` remains accurate. .NET tool versions are pinned in the local tool manifest.
 
 ## General Integration Approach
 
@@ -65,12 +96,13 @@ CI pipeline step failures.
 
 ## Qualification Strategy
 
-OTS items are qualified through two mechanisms. First, each item's own published CI
-pipeline or test results serve as vendor-provided evidence that the item functions
-as documented. Second, local integration tests defined in the
-`test/DemaConsulting.SarifMark.Tests/` project confirm that the required features
-work correctly in the SarifMark context; these tests are linked to requirements via
-ReqStream and must pass in every CI run.
+Runtime OTS items are qualified by the integration and unit tests in the
+`test/DemaConsulting.SarifMark.Tests/` project that exercise the features SarifMark uses; these tests
+are linked to requirements via ReqStream and must pass in every CI run.
+
+OTS tools are qualified by the evidence they produce in CI: their own self-validation results
+(`--validate --results`), FileAssert assertions on the documents they produce, or, for the xUnit v3
+test framework, the test run itself.
 
 A passing CI build is itself evidence that all OTS items executed correctly within the
 pipeline for the built version.

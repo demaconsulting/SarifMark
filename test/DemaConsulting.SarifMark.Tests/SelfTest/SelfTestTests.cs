@@ -23,6 +23,7 @@ namespace DemaConsulting.SarifMark.Tests;
 /// <summary>
 ///     Subsystem tests for the Self-Validation subsystem.
 /// </summary>
+[Collection(ConsoleCollection.Name)]
 public class SelfTestTests
 {
     /// <summary>

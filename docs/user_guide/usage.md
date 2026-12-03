@@ -146,7 +146,12 @@ sarifmark --sarif analysis.sarif --report report.md --silent --log sarifmark.log
 ```
 
 Argument errors are found before `--silent` and `--log` take effect, so they are always printed and never
-logged.
+logged. Errors found later, such as a report or results file that cannot be written, follow `--silent` and
+`--log`: they are hidden from the console by `--silent`, written to the log file by `--log`, and still give
+exit code 1.
+
+The folders of the `--log`, `--report`, and `--results` files are created when they do not exist, for example
+with `--report artifacts/reports/codeql.md`.
 
 ## Integration Examples
 

@@ -1,0 +1,33 @@
+---
+# TextLint OTS requirements
+
+sections:
+  - title: OTS Software Requirements
+    sections:
+      - title: TextLint Requirements
+        requirements:
+          - id: SarifMark-OTS-TextLint-Spelling
+            title: TextLint shall report misspelled words in the repository text files.
+            justification: |
+              DemaConsulting.TextLint.Tool spell-checks the Markdown, YAML and source text of the
+              repository in lint.ps1, the CI merge gate, so spelling errors fail the build before
+              they reach the published documents. The self-validation tests confirm clean files
+              pass and misspellings are reported.
+            tags: [ots]
+            tests:
+              - TextLintTool_CheckCleanFile
+              - TextLintTool_CheckMisspelling
+
+          - id: SarifMark-OTS-TextLint-Configuration
+            title: TextLint shall apply the file globs, overrides and technical terms configured in .textlint.yaml.
+            justification: |
+              The repository dictionary of technical terms and the include and ignore globs live in
+              .textlint.yaml, so the spell check covers the intended files and accepts the project
+              vocabulary. The self-validation tests confirm the settings file, globs, overrides and
+              technical terms are honored.
+            tags: [ots]
+            tests:
+              - TextLintTool_CheckSettingsFile
+              - TextLintTool_CheckGlobsReplaceFiles
+              - TextLintTool_CheckOverrides
+              - TextLintTool_CheckTechnicalTerms

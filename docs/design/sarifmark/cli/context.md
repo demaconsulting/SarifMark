@@ -97,27 +97,27 @@ and calls `OpenLogFile` when a log path was specified.
 flags (e.g., `--depth` not followed by an integer between 1 and 6 inclusive, or a string flag at end of args).
 This includes `--exclude`, which throws `ArgumentException` when supplied without a value,
 identically to the other value-bearing string flags.
-It throws `InvalidOperationException` if the log file cannot be opened. `ArgumentNullException`
+The messages carry no parameter-name suffix, because `Program.Main` prints them to the user as
+they are. It throws `InvalidOperationException` if the folder of the log file cannot be created
+or the log file cannot be opened. `ArgumentNullException`
 is thrown immediately if `args` is null. These exceptions propagate to `Program.Main`, which
 translates them to exit code 1.
 
 The private `ArgumentParser` inner class throws `ArgumentException` on any unrecognized
-token. Value-bearing string flags throw `ArgumentException` when they appear as the last
-token without a following value.
+token. Value-bearing flags throw `ArgumentException` when they appear as the last token without
+a following value, or when the following token is one of the tool's own option names (for example
+`--log --silent`), which would otherwise be silently consumed as the value.
 
-Value-bearing flags accept the immediately following token as their value without inspecting it further. A token
-that begins with `--` (such as `--help`) is treated as a valid value, not as a flag. This is intentional: such
-tokens are valid filenames on all supported platforms, and rejecting them would prevent users from writing output
-to files whose names happen to match flag names.
+Any other following token is accepted as the value, including one that begins with `-` (such as
+`-results.trx`): such tokens are valid filenames on all supported platforms.
 
 #### Dependencies
 
 - **.NET base class library** — `Console`, `StreamWriter`, `Path`, `ArgumentException`,
   `ArgumentNullException`, `IDisposable`.
 
-`Context` itself does not call `PathHelpers` directly. `PathHelpers.SafePathCombine` is used
-by `ContextTests` (in the test project) to construct safe file paths for test fixtures, but
-that usage is confined to the test boundary and is not part of the `Context` runtime contract.
+- **PathHelpers** — `OpenLogFile` calls `PathHelpers.CreateParentDirectory` to create the folder
+  of the log file before opening it.
 
 #### Callers
 

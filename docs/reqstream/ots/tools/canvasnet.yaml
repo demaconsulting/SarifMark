@@ -1,0 +1,29 @@
+---
+# CanvasNet OTS requirements
+
+sections:
+  - title: OTS Software Requirements
+    sections:
+      - title: CanvasNet Requirements
+        requirements:
+          - id: SarifMark-OTS-CanvasNet-PandocFilter
+            title: CanvasNet shall render the diagrams of the documents as a Pandoc filter.
+            justification: |
+              Every document definition runs docs/filters/canvasnet.lua, the shim that starts
+              'canvasnet pandoc-filter' to draw the diagrams of the document while Pandoc converts
+              it. The self-validation test CanvasNetTool_PandocFilter confirms the filter protocol.
+            tags: [ots]
+            tests:
+              - CanvasNetTool_PandocFilter
+
+          - id: SarifMark-OTS-CanvasNet-Render
+            title: CanvasNet shall render SVG images to PNG and compare rendered images.
+            justification: |
+              docs/images/render-hero.ps1 draws the README hero banner from its SVG source and, with
+              -Check, compares the result with the committed PNG. The self-validation tests confirm
+              SVG rendering and image comparison.
+            tags: [ots]
+            tests:
+              - CanvasNetTool_RenderSvg
+              - CanvasNetTool_RenderPng
+              - CanvasNetTool_Compare

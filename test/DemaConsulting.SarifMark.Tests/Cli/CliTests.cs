@@ -23,6 +23,7 @@ namespace DemaConsulting.SarifMark.Tests;
 /// <summary>
 ///     Subsystem tests for the Command-Line Interface subsystem.
 /// </summary>
+[Collection(ConsoleCollection.Name)]
 public class CliTests
 {
     /// <summary>

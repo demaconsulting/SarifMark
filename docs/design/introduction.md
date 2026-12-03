@@ -70,7 +70,8 @@ file into a markdown report and an exit code](architecture.svg)
     - **Sarif/** - tests for the Sarif subsystem
     - **SelfTest/** - tests for the SelfTest subsystem
     - **Utilities/** - tests for the Utilities subsystem
-- **docs/design/ots/** - OTS item integration and usage design documents
+- **docs/design/ots/** - runtime OTS item integration and usage design documents
+- **docs/design/ots/tools/** - OTS tool integration and usage design documents
 - **docs/design/shared/** - shared package integration and usage design documents
 
 ## Companion Artifact Structure
@@ -86,11 +87,18 @@ Each local software item has corresponding artifacts in parallel directory trees
 - Source: `src/DemaConsulting.SarifMark[/{SubsystemName}...]/{Item}.cs`
 - Tests: `test/DemaConsulting.SarifMark.Tests[/{SubsystemName}...]/{Item}Tests.cs`
 
-OTS items have integration and usage design documentation parallel to system folders:
+Runtime OTS items (shipped with the product) have integration and usage design documentation parallel to
+system folders:
 
 - Requirements: `docs/reqstream/ots/{ots-name}.yaml`
 - Design: `docs/design/ots/{ots-name}.md`
 - Verification: `docs/verification/ots/{ots-name}.md`
+
+OTS tools (build, test, and documentation tooling that never ships) have the same artifacts under `ots/tools/`:
+
+- Requirements: `docs/reqstream/ots/tools/{tool-name}.yaml`
+- Design: `docs/design/ots/tools/{tool-name}.md`
+- Verification: `docs/verification/ots/tools/{tool-name}.md`
 
 Shared package items have integration and usage design documentation parallel to system and OTS folders:
 

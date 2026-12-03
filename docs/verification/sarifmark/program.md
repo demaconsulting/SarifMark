@@ -73,3 +73,25 @@ This scenario is tested by `Program_Main_ExcludeAndEnforce_ExcludedFindingsDoNot
 **Program_Main_ExcludeFlag_PrintsExcludedCountSummary**: Invoke with `--sarif` and `--exclude {glob}` matching one
 or more findings; assert the console output contains the excluded-count summary line.
 This scenario is tested by `Program_Main_ExcludeFlag_PrintsExcludedCountSummary`.
+
+**Program_Main_WithInvalidArgs_ReportsErrorWithoutParameterName**: Invoke with an unrecognized argument;
+assert exit code 1 and that stderr is exactly `Error: Unsupported argument '--invalid-argument'`, with no
+`(Parameter 'args')` suffix.
+This scenario is tested by `Program_Main_WithInvalidArgs_ReportsErrorWithoutParameterName`.
+
+**Program_Main_WithBlockedLogFolder_ReportsErrorAndReturnsOne**: Invoke with `--log` below an existing file;
+assert exit code 1 and a single stderr line starting with `Error: Failed to open log file`.
+This scenario is tested by `Program_Main_WithBlockedLogFolder_ReportsErrorAndReturnsOne`.
+
+**Program_Main_ReportFileInMissingFolder_CreatesReport**: Invoke with `--sarif` and `--report` below a folder
+that does not exist; assert exit code 0 and that the report file was written into the new folder.
+This scenario is tested by `Program_Main_ReportFileInMissingFolder_CreatesReport`.
+
+**Program_IsExpectedError_ExpectedFailure_ReturnsTrue**: Classify one exception of every expected kind
+(argument, operation, IO and its subclasses, access, format, invalid data, and JSON); assert each is an
+expected error.
+This scenario is tested by `Program_IsExpectedError_ExpectedFailure_ReturnsTrue`.
+
+**Program_IsExpectedError_UnexpectedFailure_ReturnsFalse**: Classify a `NullReferenceException`; assert it
+is not an expected error, so it stays on the unexpected-error path.
+This scenario is tested by `Program_IsExpectedError_UnexpectedFailure_ReturnsFalse`.

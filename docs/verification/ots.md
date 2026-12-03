@@ -2,17 +2,19 @@
 
 ## Verification Strategy
 
-Each OTS item is verified using one of three evidence categories matched to its role in the pipeline:
+Each OTS item is verified according to its category. Runtime OTS items (DemaConsulting.HelpCards,
+DemaConsulting.TestResults, and Microsoft.Extensions.FileSystemGlobbing) ship with the tool, have their
+artifacts in `ots/`, and are verified through SarifMark's integration and unit tests. OTS tools never ship,
+have their artifacts in `ots/tools/`, and are verified by the evidence they produce in CI, in one of three
+categories:
 
-1. **Self-validation output**: Tools that expose a `--validate` flag (BuildMark, FileAssert, ReqStream, ReviewMark,
-   VersionMark) are exercised through their own `--validate` self-validation mechanism as separate CI pipeline
-   steps; passing output confirms the tool is installed and all advertised features are operational.
-   DemaConsulting.HelpCards, DemaConsulting.TestResults, and Microsoft.Extensions.FileSystemGlobbing are NuGet
-   packages (not CLI tools) and do not expose `--validate`; they are verified through SarifMark's integration and
-   unit tests.
-2. **Successful CI pipeline completion**: Tools verified by successful CI pipeline execution — each tool produces
-   an artifact (document, report, or exit-code assertion) that confirms functional operation. Pandoc and
-   WeasyPrint are verified via FileAssert assertions on generated HTML and PDF files.
+1. **Self-validation output**: Tools that expose a `--validate` flag (BuildMark, CanvasNet, FileAssert,
+   LintMark, ReqStream, ReviewMark, SonarMark, SysML2Tools, TextLint, VersionMark, YamlLint) are exercised through
+   their own `--validate --results` self-validation as separate CI pipeline steps; the passing results confirm
+   the tool is installed and the features the repository uses are operational.
+2. **FileAssert assertions on produced documents**: Pandoc and WeasyPrint are verified via FileAssert
+   assertions on the generated HTML and PDF files, and SonarScanner, which has no self-validation, via a
+   FileAssert assertion on the SonarCloud report generated from the analysis it published.
 3. **Framework operation**: xUnit v3 (the test framework) is verified implicitly — the test suite runs and produces
    passing results, confirming the framework discovers and executes tests correctly.
 
@@ -43,6 +45,16 @@ For each OTS item, the following evidence is collected during CI pipeline execut
   `dotnet sysml2tools render` steps against the real SarifMark model confirm the architecture model is free of
   syntax/reference errors and that every declared view is rendered to an SVG file consumed by the compiled
   Design document.
+- **CanvasNet**: The `dotnet canvasnet --validate` step produces a TRX file confirming the Pandoc filter, SVG
+  rendering, and image comparison self-tests pass; every compiled document then runs the CanvasNet Pandoc filter.
+- **LintMark**: The `dotnet lintmark --validate` step produces a TRX file confirming the lint and fix self-tests
+  pass; `lint.ps1 -All` then lints every Markdown file of the repository.
+- **SonarScanner**: The FileAssert `SonarScanner_AnalysisPublished` assertion confirms the SonarCloud report
+  generated from the published analysis contains the project analysis and its quality-gate status.
+- **TextLint**: The `dotnet textlint --validate` step produces a TRX file confirming the spell-check self-tests
+  pass; `lint.ps1 -All` then spell-checks the repository.
+- **YamlLint**: The `dotnet yamllint --validate` step produces a TRX file confirming the lint and fix self-tests
+  pass; `lint.ps1 -All` then lints every YAML file of the repository.
 - **xUnit v3**: The test suite produces passing results across all test classes, and TRX result files are generated
   by `dotnet test --results-directory`, confirming test discovery, execution, and result serialization.
 - **Microsoft.Extensions.FileSystemGlobbing**: Unit tests exercising `SarifResults.Exclude` construct real `Matcher`
@@ -62,5 +74,5 @@ On any OTS item version upgrade, the CI pipeline is run in full. All three evide
 - All FileAssert output assertions on generated HTML and PDF files must continue to hold.
 
 If a tool upgrade changes its output format, API, or CLI interface in a way that affects verification evidence,
-the corresponding verification evidence document (`docs/verification/ots/{ots-name}.md`) is reviewed and updated
+the corresponding verification evidence document (`docs/verification/ots[/tools]/{ots-name}.md`) is reviewed and updated
 before the upgrade is accepted into the main branch.

@@ -35,6 +35,7 @@ sections:
                 tags: [internal]
                 tests:
                   - Validation_Run_WithTrxResultsFile_WritesResultsFile
+                  - Validation_Run_WithResultsFileInMissingFolder_WritesFile
                   - Validation_Run_WithXmlResultsFile_WritesResultsFile
 
               - id: SarifMark-Validation-NullCheck
@@ -60,6 +61,7 @@ sections:
                 tags: [internal]
                 tests:
                   - Validation_Run_ValidContext_PrintsValidationHeader
+                  - Validation_Run_InformationTable_AllRowsHaveSameWidth
 
               - id: SarifMark-Validation-Header-ToolVersion
                 title: The Validation unit shall include the tool version in the validation header.
@@ -72,6 +74,7 @@ sections:
                 tags: [internal]
                 tests:
                   - Validation_Run_ValidContext_PrintsValidationHeader
+                  - Validation_Run_InformationTable_AllRowsHaveSameWidth
 
               - id: SarifMark-Validation-Header-MachineName
                 title: The Validation unit shall include the machine name in the validation header.
@@ -82,6 +85,7 @@ sections:
                 tags: [internal]
                 tests:
                   - Validation_Run_ValidContext_PrintsValidationHeader
+                  - Validation_Run_InformationTable_AllRowsHaveSameWidth
 
               - id: SarifMark-Validation-Header-OsVersion
                 title: The Validation unit shall include the OS version in the validation header.
@@ -93,6 +97,7 @@ sections:
                 tags: [internal]
                 tests:
                   - Validation_Run_ValidContext_PrintsValidationHeader
+                  - Validation_Run_InformationTable_AllRowsHaveSameWidth
 
               - id: SarifMark-Validation-Header-Runtime
                 title: The Validation unit shall include the .NET runtime version in the validation header.
@@ -103,6 +108,7 @@ sections:
                 tags: [internal]
                 tests:
                   - Validation_Run_ValidContext_PrintsValidationHeader
+                  - Validation_Run_InformationTable_AllRowsHaveSameWidth
 
               - id: SarifMark-Validation-Header-Timestamp
                 title: The Validation unit shall include the timestamp in the validation header.
@@ -114,6 +120,7 @@ sections:
                 tags: [internal]
                 tests:
                   - Validation_Run_ValidContext_PrintsValidationHeader
+                  - Validation_Run_InformationTable_AllRowsHaveSameWidth
 
               - id: SarifMark-Validation-SarifReadingTest
                 title: The Validation unit shall include a SARIF reading test in the validation suite.
@@ -177,6 +184,7 @@ sections:
                   - SarifMark-OTS-TestResults-WriteTrx
                 tests:
                   - Validation_Run_WithTrxResultsFile_WritesResultsFile
+                  - Validation_Run_WithResultsFileInMissingFolder_WritesFile
 
               - id: SarifMark-Validation-XmlResultsFile
                 title: >-
@@ -217,7 +225,7 @@ sections:
                   caller always receives a usable exit code and diagnostic message.
                 tags: [internal]
                 tests:
-                  - Validation_Run_WithNonExistentResultsDirectory_WritesError
+                  - Validation_Run_WithResultsFolderBlockedByFile_ReportsError
 
               - id: SarifMark-Validation-TempDir
                 title: >-

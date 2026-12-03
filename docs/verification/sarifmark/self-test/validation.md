@@ -64,9 +64,18 @@ This scenario is tested by `Validation_Run_WithXmlResultsFile_WritesResultsFile`
 "Unsupported results file format" error is written.
 This scenario is tested by `Validation_Run_WithUnsupportedResultsFileExtension_WritesError`.
 
-**Validation_Run_WithNonExistentResultsDirectory_WritesError**: Run with `--results` pointing to a non-existent
-directory; assert an "Error: Failed to write results file" error is written.
-This scenario is tested by `Validation_Run_WithNonExistentResultsDirectory_WritesError`.
+**Validation_Run_WithResultsFolderBlockedByFile_ReportsError**: Run with `--results` below an existing file, so
+the folder cannot be created; assert exit code 1 and an "Error: Failed to write results file:" error.
+This scenario is tested by `Validation_Run_WithResultsFolderBlockedByFile_ReportsError`.
+
+**Validation_Run_WithResultsFileInMissingFolder_WritesFile**: Run with `--results` below a folder that does not
+exist; assert the TRX file is written into the new folder and exit code is 0.
+This scenario is tested by `Validation_Run_WithResultsFileInMissingFolder_WritesFile`.
+
+**Validation_Run_InformationTable_AllRowsHaveSameWidth**: Run validation with a log; assert the header,
+separator, and five value rows of the information table all have the same width and their column bars at the
+same positions.
+This scenario is tested by `Validation_Run_InformationTable_AllRowsHaveSameWidth`.
 
 **Validation_TemporaryDirectory_Create_DirectoryExists**: Construct a `TemporaryDirectory` instance; assert the
 directory exists on disk.

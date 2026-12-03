@@ -1,0 +1,20 @@
+---
+# SonarScanner OTS requirements
+
+sections:
+  - title: OTS Software Requirements
+    sections:
+      - title: SonarScanner Requirements
+        requirements:
+          - id: SarifMark-OTS-SonarScanner-Analysis
+            title: SonarScanner shall publish the static analysis of the build to SonarCloud.
+            justification: |
+              The build job wraps 'dotnet build' and 'dotnet test' in 'dotnet-sonarscanner begin' and
+              'end' so the compiler analysis and test coverage are uploaded to SonarCloud, where
+              SonarMark retrieves the quality gate, issues and hot spots for the code-quality report.
+              SonarScanner has no self-validation, so the FileAssert test
+              SonarScanner_AnalysisPublished confirms that the SonarCloud report generated from the
+              published analysis carries the project analysis and its quality-gate status.
+            tags: [ots]
+            tests:
+              - SonarScanner_AnalysisPublished

@@ -19,6 +19,7 @@
 // SOFTWARE.
 
 using System.Reflection;
+using System.Text.Json;
 
 namespace DemaConsulting.SarifMark;
 
@@ -57,14 +58,11 @@ internal static class Program
     ///         <see cref="Context.Create"/> would reject it. Its exit code is returned as is.
     ///     </para>
     ///     <para>
-    ///         Only <see cref="ArgumentException"/> and <see cref="InvalidOperationException"/> are
-    ///         caught and converted to exit code 1. These are the expected user-facing error types:
-    ///         <see cref="ArgumentException"/> represents invalid command-line input, and
-    ///         <see cref="InvalidOperationException"/> represents a recoverable runtime failure such
-    ///         as a malformed SARIF file or an unreadable log file. All other exception types indicate
-    ///         unexpected conditions (bugs or environmental failures) that should surface as unhandled
-    ///         exceptions to aid debugging and generate event-log entries — they are intentionally
-    ///         not swallowed here.
+    ///         Expected failures (see <see cref="IsExpectedError"/>) have their messages written to
+    ///         stderr as <c>Error: {message}</c>, and exit code 1 is returned without a stack trace. All
+    ///         other exception types indicate unexpected conditions (bugs or environmental failures)
+    ///         that should surface as unhandled exceptions to aid debugging and generate event-log
+    ///         entries — they are written to stderr and re-thrown.
     ///     </para>
     /// </remarks>
     /// <param name="args">Command-line arguments.</param>
@@ -88,15 +86,9 @@ internal static class Program
             // Return the exit code from the context
             return context.ExitCode;
         }
-        catch (ArgumentException ex)
+        catch (Exception ex) when (IsExpectedError(ex))
         {
-            // Print expected argument exceptions and return error code
-            Console.Error.WriteLine($"Error: {ex.Message}");
-            return 1;
-        }
-        catch (InvalidOperationException ex)
-        {
-            // Print expected operation exceptions and return error code
+            // Print expected failures (bad arguments, file or data problems) and return error code
             Console.Error.WriteLine($"Error: {ex.Message}");
             return 1;
         }
@@ -107,6 +99,31 @@ internal static class Program
             throw;
         }
     }
+
+    /// <summary>
+    ///     Determines whether an exception is an expected failure that is reported as a plain error.
+    /// </summary>
+    /// <param name="ex">The exception that reached <see cref="Main"/>. Must not be null.</param>
+    /// <returns>
+    ///     <see langword="true"/> for argument and operation errors, file-system errors
+    ///     (<see cref="IOException"/> and its subclasses, <see cref="UnauthorizedAccessException"/>),
+    ///     bad-data errors (<see cref="FormatException"/>, <see cref="InvalidDataException"/>), and
+    ///     SARIF parser errors (<see cref="JsonException"/>); otherwise <see langword="false"/>.
+    /// </returns>
+    /// <remarks>
+    ///     These failures come from what the user supplied (arguments, files, data), so a one-line
+    ///     <c>Error:</c> message and exit code 1 serve the user better than a stack trace and a runtime
+    ///     crash code. SarifMark parses SARIF with System.Text.Json and uses no network, so
+    ///     <see cref="JsonException"/> is its only parser exception. Stateless and thread-safe.
+    /// </remarks>
+    internal static bool IsExpectedError(Exception ex) =>
+        ex is ArgumentException
+            or InvalidOperationException
+            or IOException
+            or UnauthorizedAccessException
+            or FormatException
+            or InvalidDataException
+            or JsonException;
 
     /// <summary>
     ///     Runs the program logic based on the provided context.
@@ -265,7 +282,9 @@ internal static class Program
             context.WriteLine($"Writing report to {context.ReportFile}...");
             try
             {
+                // Create the folder of the report file when it does not exist, then write the report
                 var markdown = sarifResults.ToMarkdown(context.Depth, context.Heading);
+                PathHelpers.CreateParentDirectory(context.ReportFile);
                 File.WriteAllText(context.ReportFile, markdown);
                 context.WriteLine("Report generated successfully.");
             }

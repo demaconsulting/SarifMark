@@ -28,6 +28,11 @@ local to the `Run` method call and its callees.
 `TestResults` collection, calls the three test methods in sequence, prints the summary,
 and optionally calls `WriteResultsFile`.
 
+**PrintValidationHeader** (private): Writes the system-information table (tool version, machine
+name, OS version, .NET runtime, and time stamp). The header, separator, and every row are written
+from the same two column widths: the name column is 19 characters or the longest name, and the
+value column is 50 characters or the longest value, so every line of the table has the same width.
+
 **RunValidationTest** (private shared helper): Creates a temporary directory, writes a
 mock SARIF file, constructs a `Context`, calls `Program.Run`, reads outputs, and invokes
 a caller-supplied validator lambda.
@@ -59,6 +64,8 @@ expectation.
 
 - Inspects the extension of `context.ResultsFile`: `.trx` → `TrxSerializer.Serialize`;
   `.xml` → `JUnitSerializer.Serialize`; other → `context.WriteError`.
+- Creates the folder of the results file with `PathHelpers.CreateParentDirectory` when it does
+  not exist, then writes the file.
 - Catches `IOException`, `UnauthorizedAccessException`, `ArgumentException`, and
   `NotSupportedException`, routing them to `context.WriteError`.
 
@@ -88,7 +95,8 @@ graceful cleanup in constrained environments.
 
 - **Program** — `Program.Run` is called within `RunValidationTest` to exercise the full
   analysis and enforcement pipelines.
-- **PathHelpers** — `PathHelpers.SafePathCombine` is used both directly in
+- **PathHelpers** — `PathHelpers.CreateParentDirectory` creates the folder of the results file
+  in `WriteResultsFile`; `PathHelpers.SafePathCombine` is used both directly in
   `RunValidationTest` to construct log, SARIF, and report file paths within the temporary
   directory, and by the `TemporaryDirectory` nested class to construct the temporary
   directory path itself from a GUID-based name.

@@ -210,3 +210,24 @@ This scenario is tested by `SarifMark_HelpTopics_UnknownTopic_ReturnsUsageError`
 command example of every card against the compiled tool in a scratch folder that holds the example SARIF files;
 assert at least one command example exists and each gives the exit code and output fragment that its card states.
 This scenario is tested by `SarifMark_HelpExamples_AllCommandExamples_GiveStatedResults`.
+
+**SarifMark_OutputFiles_MissingFolder_CreatesFolders**: Invoke the tool with `--validate --log {path}
+--results {path}`, then with `--sarif sample.sarif --report {path}`, each path below a folder that does not
+exist; assert both runs exit with code 0 and the log, results, and report files are written into the new
+folders.
+This scenario is tested by `SarifMark_OutputFiles_MissingFolder_CreatesFolders`.
+
+**SarifMark_LogFlag_FolderCannotBeCreated_ReportsError**: Invoke the tool with `--log` below an existing file,
+so the folder cannot be created; assert exit code 1, a single `Error: Failed to open log file` line, and no
+`Unexpected error`.
+This scenario is tested by `SarifMark_LogFlag_FolderCannotBeCreated_ReportsError`.
+
+**SarifMark_ResultsFlag_FolderCannotBeCreated_ReportsError**: Invoke the tool with `--validate --results`
+below an existing file; assert the tests ran, `Error: Failed to write results file:` is reported, exit code
+is 1, and no `Unexpected error`.
+This scenario is tested by `SarifMark_ResultsFlag_FolderCannotBeCreated_ReportsError`.
+
+**SarifMark_LogFlag_FollowedByOption_ReportsMissingValue**: Invoke the tool in an empty folder with
+`--log --silent`; assert exit code 1, the exact message `Error: --log requires a filename argument`, and
+that no file was created.
+This scenario is tested by `SarifMark_LogFlag_FollowedByOption_ReportsMissingValue`.

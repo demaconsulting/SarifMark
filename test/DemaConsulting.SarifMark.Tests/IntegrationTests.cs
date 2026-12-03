@@ -686,4 +686,150 @@ public class IntegrationTests
         Assert.True(report.CommandsRun > 0, "The help cards contain no command examples.");
         report.AssertSucceeded();
     }
+
+    /// <summary>
+    ///     Test that --log, --results, and --report write into folders that do not exist yet, creating them.
+    /// </summary>
+    [Fact]
+    public void SarifMark_OutputFiles_MissingFolder_CreatesFolders()
+    {
+        // Arrange: log, results, and report paths below folders that do not exist
+        var rootDir = Path.Combine(Path.GetTempPath(), $"integration_test_{Guid.NewGuid()}");
+        var logFile = Path.Combine(rootDir, "logs", "tool.log");
+        var resultsFile = Path.Combine(rootDir, "results", "validation.trx");
+        var reportFile = Path.Combine(rootDir, "reports", "report.md");
+        var sarifFile = Path.Combine(AppContext.BaseDirectory, "TestData", "sample.sarif");
+
+        try
+        {
+            // Act: run validation with the log and results files in missing folders, then a report
+            var validateExitCode = Runner.Run(
+                out var _,
+                "dotnet",
+                _dllPath,
+                "--validate",
+                "--log",
+                logFile,
+                "--results",
+                resultsFile);
+            var reportExitCode = Runner.Run(
+                out var _,
+                "dotnet",
+                _dllPath,
+                "--sarif",
+                sarifFile,
+                "--report",
+                reportFile);
+
+            // Assert: success, and every file was written into its new folder
+            Assert.Equal(0, validateExitCode);
+            Assert.Equal(0, reportExitCode);
+            Assert.Contains("Total Tests:", File.ReadAllText(logFile));
+            Assert.Contains("<TestRun", File.ReadAllText(resultsFile));
+            Assert.True(File.Exists(reportFile), "Report file was not created");
+        }
+        finally
+        {
+            if (Directory.Exists(rootDir))
+            {
+                Directory.Delete(rootDir, true);
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Test that a log folder that cannot be created is reported as an error with exit code 1.
+    /// </summary>
+    [Fact]
+    public void SarifMark_LogFlag_FolderCannotBeCreated_ReportsError()
+    {
+        // Arrange: a file that stands where the folder of the log file must be
+        var blockingFile = Path.Combine(Path.GetTempPath(), $"integration_test_{Guid.NewGuid()}.txt");
+        File.WriteAllText(blockingFile, "not a folder");
+
+        try
+        {
+            // Act: run the tool with a log file inside the blocking file
+            var exitCode = Runner.Run(
+                out var output,
+                "dotnet",
+                _dllPath,
+                "--log",
+                Path.Combine(blockingFile, "tool.log"));
+
+            // Assert: a single error line and exit code 1, not a crash
+            Assert.Equal(1, exitCode);
+            Assert.StartsWith("Error: Failed to open log file", output.Trim());
+            Assert.DoesNotContain("Unexpected error", output);
+        }
+        finally
+        {
+            File.Delete(blockingFile);
+        }
+    }
+
+    /// <summary>
+    ///     Test that a results folder that cannot be created is reported as an error with exit code 1.
+    /// </summary>
+    [Fact]
+    public void SarifMark_ResultsFlag_FolderCannotBeCreated_ReportsError()
+    {
+        // Arrange: a file that stands where the folder of the results file must be
+        var blockingFile = Path.Combine(Path.GetTempPath(), $"integration_test_{Guid.NewGuid()}.txt");
+        File.WriteAllText(blockingFile, "not a folder");
+
+        try
+        {
+            // Act: run validation with the results file inside the blocking file
+            var exitCode = Runner.Run(
+                out var output,
+                "dotnet",
+                _dllPath,
+                "--validate",
+                "--results",
+                Path.Combine(blockingFile, "validation.trx"));
+
+            // Assert: the tests ran, the write failure is an error line, and the exit code is 1, not a crash
+            Assert.Equal(1, exitCode);
+            Assert.Contains("Total Tests:", output);
+            Assert.Contains("Error: Failed to write results file:", output);
+            Assert.DoesNotContain("Unexpected error", output);
+        }
+        finally
+        {
+            File.Delete(blockingFile);
+        }
+    }
+
+    /// <summary>
+    ///     Test that an option of the tool given as the --log value is a missing-value error, not a file name.
+    /// </summary>
+    [Fact]
+    public void SarifMark_LogFlag_FollowedByOption_ReportsMissingValue()
+    {
+        // Arrange: an empty working folder, so a stray file named '--silent' would be visible
+        var workDir = Path.Combine(Path.GetTempPath(), $"integration_test_{Guid.NewGuid()}");
+        Directory.CreateDirectory(workDir);
+
+        try
+        {
+            // Act: run the tool with another option where the log file name belongs
+            var exitCode = Runner.RunInDirectory(
+                out var output,
+                workDir,
+                "dotnet",
+                _dllPath,
+                "--log",
+                "--silent");
+
+            // Assert: exit code 1, the plain missing-value message, and no file created
+            Assert.Equal(1, exitCode);
+            Assert.Equal("Error: --log requires a filename argument", output.Trim());
+            Assert.Empty(Directory.GetFileSystemEntries(workDir));
+        }
+        finally
+        {
+            Directory.Delete(workDir, true);
+        }
+    }
 }

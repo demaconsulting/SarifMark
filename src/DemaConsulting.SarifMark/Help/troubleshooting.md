@@ -79,8 +79,8 @@ The command that [[#silent-error]] prints shows one despite `--silent`.
   again. The command that [[#broken]] prints shows the error.
 - `Invalid SARIF file: ...`: the JSON lacks `version`, a non-empty `runs` array, or `tool.driver`; see
   [[sarif-input]].
-- `Failed to write report`: the folder of `--report` does not exist or the file is locked.
-- `Failed to open log file`: the folder of `--log` does not exist or the file is locked.
+- `Failed to write report`: the folder of `--report` cannot be created (a file has its name) or the file is locked.
+- `Failed to open log file`: the folder of `--log` cannot be created (a file has its name) or the file is locked.
 - `Unsupported argument`: check the spelling against [[command-line]]. `help` must come first.
   The command that [[#unknown-option]] prints shows the error.
 - `requires a filename argument` and similar: the option before it needs a value.

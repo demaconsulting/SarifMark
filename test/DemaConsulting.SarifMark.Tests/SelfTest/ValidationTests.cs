@@ -298,39 +298,6 @@ public class ValidationTests
     }
 
     /// <summary>
-    ///     Tests that when the results file path is in a non-existent directory, an I/O error is reported.
-    /// </summary>
-    [Fact]
-    public void Validation_Run_WithNonExistentResultsDirectory_WritesError()
-    {
-        // Arrange - use a .trx path inside a directory that does not exist so File.WriteAllText throws IOException
-        var logFile = CreateTempFile(".log");
-        var nonExistentDir = Path.Combine(Path.GetTempPath(), $"nonexistent_{Guid.NewGuid()}");
-        var unwritableTrx = Path.Combine(nonExistentDir, "results.trx");
-
-        try
-        {
-            int exitCode;
-            using (var context = Context.Create(
-                ["--silent", "--log", logFile, "--results", unwritableTrx]))
-            {
-                // Act
-                Validation.Run(context);
-                exitCode = context.ExitCode;
-            }
-
-            // Assert - error must be reported and exit code must be 1
-            Assert.Equal(1, exitCode);
-            var logContent = File.ReadAllText(logFile);
-            Assert.Contains("Error: Failed to write results file", logContent);
-        }
-        finally
-        {
-            SafeDeleteFile(logFile);
-        }
-    }
-
-    /// <summary>
     ///     Creates a unique temporary file path with the specified extension.
     ///     The file itself is not created; only the path is returned.
     /// </summary>
@@ -392,5 +359,105 @@ public class ValidationTests
         // Assert
         Assert.False(Directory.Exists(dirPath),
             "Temporary directory should be deleted after disposal");
+    }
+
+    /// <summary>
+    ///     Test that every row of the validation information table has the same width.
+    /// </summary>
+    [Fact]
+    public void Validation_Run_InformationTable_AllRowsHaveSameWidth()
+    {
+        // Arrange: silent context that writes all output to a temp log file
+        var logFile = CreateTempFile(".log");
+        try
+        {
+            using (var context = Context.Create(["--silent", "--log", logFile]))
+            {
+                // Act: run validation, which writes the information table
+                Validation.Run(context);
+            }
+
+            // Assert: the header, separator, and all five value rows have one width and aligned column bars
+            var lines = File.ReadAllLines(logFile).ToList();
+            var start = lines.FindIndex(line => line.StartsWith("| Information", StringComparison.Ordinal));
+            Assert.True(start >= 0, "Information table not found");
+            var rows = lines.Skip(start).Take(7).ToList();
+            Assert.Equal(7, rows.Count);
+            Assert.All(rows, row => Assert.StartsWith("|", row));
+            Assert.All(rows, row => Assert.Equal(rows[0].Length, row.Length));
+            var headerBars = BarPositions(rows[0]);
+            Assert.Equal(3, headerBars.Length);
+            Assert.All(rows, row => Assert.Equal(headerBars, BarPositions(row)));
+            Assert.Contains(rows, row => row.StartsWith("| Time Stamp", StringComparison.Ordinal));
+        }
+        finally
+        {
+            SafeDeleteFile(logFile);
+        }
+
+        // Positions of the column bars of one table line
+        static int[] BarPositions(string line) =>
+            [.. line.Select((ch, index) => (ch, index)).Where(item => item.ch == '|').Select(item => item.index)];
+    }
+
+    /// <summary>
+    ///     Test that Run writes the results file into a folder that does not exist yet.
+    /// </summary>
+    [Fact]
+    public void Validation_Run_WithResultsFileInMissingFolder_WritesFile()
+    {
+        // Arrange: a TRX path below a folder that does not exist
+        var rootDir = Path.Combine(Path.GetTempPath(), $"validation_test_{Guid.NewGuid()}");
+        var trxFile = Path.Combine(rootDir, "results", "validation.trx");
+        try
+        {
+            using var context = Context.Create(["--silent", "--results", trxFile]);
+
+            // Act: run validation with the results file in the missing folder
+            Validation.Run(context);
+
+            // Assert: the folder and the TRX file were created, and no error was reported
+            Assert.Contains("<TestRun", File.ReadAllText(trxFile));
+            Assert.Equal(0, context.ExitCode);
+        }
+        finally
+        {
+            if (Directory.Exists(rootDir))
+            {
+                Directory.Delete(rootDir, true);
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Test that Run reports an error and sets exit code 1 when the results folder cannot be created.
+    /// </summary>
+    [Fact]
+    public void Validation_Run_WithResultsFolderBlockedByFile_ReportsError()
+    {
+        // Arrange: a file that stands where the folder of the results file must be, and a log to capture errors
+        var blockingFile = Path.Combine(Path.GetTempPath(), $"validation_test_{Guid.NewGuid()}.txt");
+        var logFile = CreateTempFile(".log");
+        File.WriteAllText(blockingFile, "not a folder");
+        try
+        {
+            var trxFile = Path.Combine(blockingFile, "validation.trx");
+            using (var context = Context.Create(["--silent", "--log", logFile, "--results", trxFile]))
+            {
+                // Act: run validation with the results file below the blocking file
+                Validation.Run(context);
+
+                // Assert: the error sets exit code 1
+                Assert.Equal(1, context.ExitCode);
+            }
+
+            // Assert: the error is reported in the usual form
+            Assert.Contains("Error: Failed to write results file:", File.ReadAllText(logFile));
+        }
+        finally
+        {
+            File.Delete(blockingFile);
+            SafeDeleteFile(logFile);
+        }
     }
 }

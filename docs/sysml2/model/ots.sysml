@@ -1,7 +1,7 @@
 package OtsDependencies {
     private import SoftwareItemMetadata::*;
 
-    doc /* Off-the-shelf (OTS) production dependencies used by SarifMark. */
+    doc /* Off-the-shelf (OTS) runtime dependencies linked into and shipped with SarifMark. */
 
     part def TestResultsPackage {
         doc /* OTS: DemaConsulting.TestResults. */
@@ -10,16 +10,6 @@ package OtsDependencies {
             designFiles = ("docs/design/ots/test-results.md");
             verificationFiles = ("docs/verification/ots/test-results.md");
             requirementFiles = ("docs/reqstream/ots/test-results.yaml");
-        }
-    }
-
-    part def SysML2ToolsTool {
-        doc /* OTS: DemaConsulting.SysML2Tools. */
-
-        metadata info : SoftwareInfo {
-            designFiles = ("docs/design/ots/sysml2tools.md");
-            verificationFiles = ("docs/verification/ots/sysml2tools.md");
-            requirementFiles = ("docs/reqstream/ots/sysml2tools.yaml");
         }
     }
 
