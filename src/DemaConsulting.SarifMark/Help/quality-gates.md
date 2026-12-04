@@ -42,23 +42,32 @@ examples:
           dotnet sarifmark --sarif results.sarif --report analysis.md
           --exclude "**/obj/**" --enforce
 ---
-**Enforce.** `--enforce` makes the run exit 1 when any finding remains after exclusions, and prints
-`Error: Issues found in SARIF file`, as the command that [[#enforce]] prints shows.
-Suppressed results never count. The report of `--report` is still written, so a failed build keeps the list of
-findings. A file without findings exits 0, as the command
-that [[#clean]] prints shows.
+--enforce makes a run exit 1 when findings remain, and --exclude leaves out the findings in files that you do not
+want to gate, such as generated code:
 
-**Exclude.** `--exclude <glob>` leaves out the findings whose file matches the pattern.
-The command that [[#exclude]] prints shows it. The rules:
+```shell
+{{tool}} --sarif results.sarif --report report.md --exclude "**/obj/**" --enforce
+```
 
-- the pattern is matched against the file URI of the finding's first location, compared without regard to case
-- `*` matches within one folder and `**` matches any number of folders
-- the option can be given several times; a finding is left out when it matches any pattern
-- a finding without a location is never left out
-- exclusions apply before `--enforce` and before the report, and the tool prints how many findings were left out
+## Enforce
+
+With --enforce, a run with any finding left after exclusions prints `Error: Issues found in SARIF file` and exits 1
+(example: [[#enforce]]). Suppressed results never count. The report of --report is still written, so a failed build
+keeps the list of findings. A file without findings exits 0 (example: [[#clean]]).
+
+## Exclude
+
+--exclude GLOB leaves out the findings whose file matches the pattern (example: [[#exclude]]). The rules:
+
+- The pattern is matched against the file URI of the finding's first location, without regard to case.
+- `*` matches within one folder and `**` matches any number of folders.
+- The option can be given several times; a finding is left out when it matches any pattern.
+- A finding without a location is never left out.
+- Exclusions apply before --enforce and before the report, and the tool prints how many findings were left out.
 
 Quote a pattern in the shell (`"**/obj/**"`) so that the shell does not expand it.
 
-**In a pipeline.** Run the analyzer first, then {{tool}} on its SARIF file.
-The step that [[#ci-step]] prints writes the report and fails the job
-when findings remain; publish the report as a build artifact or in the job summary.
+## In a pipeline
+
+Run the analyzer first, then {{tool}} on its SARIF file. A GitHub Actions step can write the report and fail the job
+when findings remain (full step: [[#ci-step]]). Publish the report as a build artifact or in the job summary.

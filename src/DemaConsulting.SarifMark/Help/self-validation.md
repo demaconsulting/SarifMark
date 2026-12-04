@@ -39,20 +39,31 @@ examples:
     exit: 1
     expect: 'Unsupported results file format'
 ---
-`--validate` runs a short set of tests of the tool itself in a temporary folder, with SARIF files it writes there,
-so a regulated project can show that the installed version works on its build machine.
+--validate runs a short set of tests of the tool itself in a temporary folder, with SARIF files it writes there, so a
+regulated project can show that the installed version works on its build machine. Add --results to save the outcome:
 
-**Report.** The output is Markdown. It starts with a heading and a table of the tool version, machine name,
-operating system, .NET runtime, and time stamp. Each test prints one line with `Passed` or `Failed`, and the
-report ends with `Total Tests`, `Passed`, and `Failed` lines. The exit code is 0 only when every test passes.
-`--depth` sets the heading level of the report that the report self-test writes, and the line `Report heading:`
-shows the heading it got, as [[#depth]] shows.
+```shell
+{{tool}} --validate
+{{tool}} --validate --results validation.trx
+```
 
-**Results files.** `--results <file>` also writes the outcome; the extension chooses the format. `.trx` writes a
-Visual Studio TRX file and `.xml` writes JUnit XML, both readable by CI test-report tasks. Any other extension is an
-error after the tests ran ([[#bad-extension]]).
-A missing folder of the file is created.
+Each test prints one line with `Passed` or `Failed`, and the output ends with `Total Tests`, `Passed`, and `Failed`
+lines. The exit code is 0 when every test passed and, with --results, the file was written; otherwise it is 1.
 
-**Evidence.** The tests have stable names, `SarifMark_SarifReading`, `SarifMark_MarkdownReportGeneration`, and
+## Output
+
+The output is Markdown. It starts with a heading and a table of the tool version, machine name, operating system,
+.NET runtime, and time stamp. --depth N sets the heading level of the report that the report self-test writes, and the
+line `Report heading:` shows the heading it got (example: [[#depth]]).
+
+## Results files
+
+The extension of --results FILE chooses the format: .trx writes a Visual Studio TRX file and .xml writes JUnit XML,
+both readable by CI test-report tasks. Any other extension is an error after the tests ran (example:
+[[#bad-extension]]). A missing folder of the file is created.
+
+## Evidence
+
+The tests have stable names, `SarifMark_SarifReading`, `SarifMark_MarkdownReportGeneration`, and
 `SarifMark_Enforcement`, so a requirements file can list them as the tests that prove the tool works in its
 environment.

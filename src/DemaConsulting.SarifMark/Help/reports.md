@@ -37,24 +37,28 @@ examples:
     exit: 1
     expect: 'requires an integer between 1 and 6'
 ---
-`--report <file>` writes the findings that remain after `--exclude` to a Markdown file.
-The command that [[#report]] prints writes one. An existing file is overwritten.
-The tool prints `Report generated successfully.` when the file is written.
+--report FILE writes the findings that remain after --exclude to a Markdown file. An existing file is replaced, and a
+missing folder is created. The tool prints `Report generated successfully.` when the file is written:
 
-**Layout.** For each run the report has:
+```shell
+{{tool}} --sarif results.sarif --report report.md
+```
 
-- a heading at level `--depth` (default 1) with the text `<tool> Analysis`, or the text of `--heading`
-  ([[#heading]]); when the file has several runs, each heading ends
-  with `(#1)`, `(#2)`, and so on
-- the lines `**Tool:** <name> <version>` and `**Files:** <count>`
-- a subheading `Issues` one level deeper (at most level 6)
-- the sentence `Found no issues`, `Found 1 issue`, or `Found <n> issues`
-- one line per finding: `<file>(<line>): <level> [<rule>] <message>`, with the file alone when there is no line,
-  and `(no location)` when the finding has no location
+--heading TEXT replaces the heading (example: [[#heading]]). --depth N sets the level of the first heading, 1 to 6,
+so the report can be included in a larger document (example: [[#depth]]). A depth outside 1 to 6 is an error
+(example: [[#bad-depth]]).
 
-**Depth.** `--depth` sets the level of the first heading, so the report can be included in a larger document.
-The command that [[#depth]] prints sets it to 2. A value outside 1 to 6 is an error;
-the command that [[#bad-depth]] prints shows it.
+## Layout
 
-The report is meant to be read, for example in build notes or a pull request. For processing in code, read the
-SARIF file itself.
+For each run the report has:
+
+- A heading at level --depth (default 1) with the text `TOOL Analysis`, where TOOL is the name of the analyzer, or
+  the text of --heading. When the file has several runs, each heading ends with `(#1)`, `(#2)`, and so on.
+- The lines `**Tool:** NAME VERSION` and `**Files:** COUNT`.
+- A subheading `Issues` one level deeper, at most level 6.
+- The sentence `Found no issues`, `Found 1 issue`, or `Found N issues`.
+- One line per finding, `FILE(LINE): LEVEL [RULE] MESSAGE`, with the file alone when there is no line, and
+  `(no location)` when the finding has no location.
+
+The report is meant to be read, for example in build notes or a pull request. For processing in code, read the SARIF
+file itself.

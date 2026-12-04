@@ -47,32 +47,55 @@ examples:
     content: '{{tool}} help command-line'
     expect: '--sarif'
 ---
-{{tool}} {{version}} is a .NET tool.
-It reads the SARIF file that a static analysis tool, such as CodeQL, writes and turns its findings into a Markdown
-report. The examples read `results.sarif`, a SARIF file of such a tool.
+{{tool}} reads the SARIF file that a static analysis tool, such as CodeQL, writes, and turns its findings into a
+Markdown report. It can also fail a build when findings remain. The examples read results.sarif, a SARIF file of such
+a tool.
 
-1. **Install it.** The tool needs the .NET 10 SDK or later. In CI, set it
-   up first when the runner has an older .NET, for example with
-   `actions/setup-dotnet` and `dotnet-version: 10.x`.
-   For a repository or CI, install it as a local tool. Run the commands
-   that [[#install-local]] prints once, without
-   `dotnet new tool-manifest` when `.config/dotnet-tools.json` exists, and
-   commit that file. In CI, run `dotnet tool restore` first, then run the
-   tool as `dotnet {{tool}}`, as in the commands that
-   [[#run-in-ci]] prints. For one machine, install it globally and
-   run it as `{{tool}}`:
+1. Install it in your repository as a local tool (needs the .NET 10 SDK or later). A local tool runs as
+   `dotnet {{tool}}`, as in every command below:
 
-   ```bash
-   dotnet tool install -g DemaConsulting.SarifMark
+   ```shell
+   dotnet new tool-manifest
+   dotnet tool install --local DemaConsulting.SarifMark
    ```
 
-2. **Check it.** The command that [[#version]] prints shows the version.
-   `{{tool}} --validate` runs the built-in self-tests; see [[self-validation]].
-3. **Write a report.** The command that [[#report]] prints reads the SARIF file,
-   prints the tool name and the number of findings, and writes the report.
-   [[sarif-input]] says what is read, and [[reports]] describes the report.
-4. **Gate the build.** Add `--enforce` to exit 1 when findings remain; see [[quality-gates]].
+2. Check that it works. The first command prints the version, the second runs the built-in self-tests (more in
+   [[self-validation]]):
 
-Print any help topic with `{{tool}} help <topic>`,
-as in the command that [[#topic]] prints.
-Add `--search <words>` to find a topic, and `--json` to get any help answer as JSON.
+   ```shell
+   dotnet {{tool}} --version
+   dotnet {{tool}} --validate
+   ```
+
+3. Write a report. The tool prints the name and version of the analyzer and the number of findings, then writes the
+   findings to report.md (more in [[sarif-input]] and [[reports]]):
+
+   ```shell
+   dotnet {{tool}} --sarif results.sarif --report report.md
+   ```
+
+4. Gate the build. Add --enforce to exit 1 when findings remain; the report is still written (more in
+   [[quality-gates]]):
+
+   ```shell
+   dotnet {{tool}} --sarif results.sarif --report report.md --enforce
+   ```
+
+The other topics write commands as `{{tool}} ...`, the global form; with a local tool, start them with
+`dotnet {{tool}}`. Print a topic with `{{tool}} help TOPIC`, find one with `{{tool}} help --search WORDS`, and add
+--json to get any help answer as JSON.
+
+## Install details
+
+Skip `dotnet new tool-manifest` when .config/dotnet-tools.json already exists, and commit that file. In CI, set up
+.NET 10 first when the runner has an older one (for example actions/setup-dotnet with `dotnet-version: 10.x`), then
+restore the tools and run them with the `dotnet` prefix:
+
+```shell
+dotnet tool restore
+dotnet {{tool}} --version
+```
+
+For one machine, install it globally with `dotnet tool install -g DemaConsulting.SarifMark` and run it as {{tool}},
+without the `dotnet` prefix. A global {{tool}} and a local one can be different versions.
+This help describes {{tool}} {{version}}.
