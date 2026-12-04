@@ -55,35 +55,34 @@ examples:
     exit: 2
     expect: "Unknown help card 'no-such-topic'"
 ---
-**Exit codes.**
+Read the exit code first, then find the message you see below and apply the fix after it.
 
-| Code | Meaning |
-| --- | --- |
-| 0 | Success. |
-| 1 | An error, a failed self-test, or findings with `--enforce`. |
-| 2 | A wrong `help` argument or an unknown help topic. |
+- 0: Success.
+- 1: An error, a failed self-test, or findings with --enforce.
+- 2: A wrong help argument or an unknown help topic.
+
+## Messages
+
+- `--sarif parameter is required`: Every run other than --help, --version, and --validate reads a SARIF file. Add
+  --sarif FILE (example: [[#no-sarif]]).
+- `SARIF file not found`: The path is wrong. A relative path is relative to the current folder (example:
+  [[#missing-file]]).
+- `Invalid JSON in SARIF file`: The file is not JSON, often because the analyzer stopped early. Run the analyzer again
+  (example: [[#broken]]).
+- `Invalid SARIF file: ...`: The JSON lacks `version`, a non-empty `runs` array, or `tool.driver` ([[sarif-input]]).
+- `Issues found in SARIF file`: --enforce found findings ([[quality-gates]]).
+- `Failed to write report`: The folder of --report cannot be created (a file has its name) or the file is locked.
+- `Failed to open log file`: The folder of --log cannot be created (a file has its name) or the file is locked.
+- `Unsupported argument`: A misspelled option, a stray value, or a help command that is not the first argument. Check
+  the spelling (all options: [[command-line]]; example: [[#unknown-option]]).
+- `requires a filename argument` and similar: The option needs a value, and the next argument is missing or is another
+  option of the tool.
+- `requires an integer between 1 and 6`: --depth takes a heading level from 1 to 6.
+- `Unknown help card`: The topic does not exist. The message lists the topics (example: [[#unknown-topic]]).
+
+## Silent runs and the log file
 
 Errors are printed to standard error as `Error: ...` and set the exit code. Errors found during a run, such as a
-missing SARIF file, are hidden by `--silent` and kept in the `--log` file. Errors in the arguments, and a log file
-that cannot be opened, are found before the run starts: they are always printed and never reach the log file.
-The command that [[#silent-error]] prints shows one despite `--silent`.
-
-**Common messages.**
-
-- `--sarif parameter is required`: every run other than `--help`, `--version`, and `--validate` reads a SARIF
-  file. Add `--sarif <file>`.
-  The command that [[#no-sarif]] prints shows the error.
-- `SARIF file not found`: the path is wrong. A relative path is relative to the current folder.
-  The command that [[#missing-file]] prints shows the error.
-- `Invalid JSON in SARIF file`: the file is not JSON, often because the analyzer stopped early. Run the analyzer
-  again. The command that [[#broken]] prints shows the error.
-- `Invalid SARIF file: ...`: the JSON lacks `version`, a non-empty `runs` array, or `tool.driver`; see
-  [[sarif-input]].
-- `Failed to write report`: the folder of `--report` cannot be created (a file has its name) or the file is locked.
-- `Failed to open log file`: the folder of `--log` cannot be created (a file has its name) or the file is locked.
-- `Unsupported argument`: check the spelling against [[command-line]]. `help` must come first.
-  The command that [[#unknown-option]] prints shows the error.
-- `requires a filename argument` and similar: the option before it needs a value.
-- `Unknown help card`: the topic does not exist. The message lists the topics.
-  The command that [[#unknown-topic]] prints shows the error.
-- `Issues found in SARIF file`: `--enforce` found findings; see [[quality-gates]].
+missing SARIF file, are hidden by --silent and kept in the --log file. Errors in the arguments, and a log file that
+cannot be opened, are found before the run starts: they are always printed and never reach the log file (example:
+[[#silent-error]]).

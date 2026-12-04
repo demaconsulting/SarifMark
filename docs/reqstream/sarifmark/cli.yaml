@@ -275,5 +275,6 @@ sections:
               - SarifMark-HelpCommand-HelpVerb
               - SarifMark-HelpCommand-ValidCards
               - SarifMark-HelpCommand-LineWidth
+              - SarifMark-HelpCommand-TerminalWidth
             tests:
               - Cli_HelpCommand_TopicRequested_PrintsTopic
