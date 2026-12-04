@@ -220,8 +220,9 @@ uses the package.
 - **Writing style.** Follow "Write for the Terminal" in the HelpCards guide (`docs/user_guide/writing-cards.md` of
   demaconsulting/HelpCards): no tables (write `- TERM: description` lists), light markup without bold lead-ins, the
   real command in a short fenced `shell` block, card and example links only as parenthetical references and never
-  inside backticks, the purpose of the topic first, and upper-case placeholders such as `FILE` or `N`. The rules
-  below add to that section.
+  inside backticks, the purpose of the topic first, and upper-case placeholders such as `FILE` or `N`. The
+  getting-started walkthrough installs a local tool, so its commands start with `dotnet sarifmark`. The rules below
+  add to that section.
 - **One file per topic.** The path below `Help/`, without `.md`, is the card id. `_source.md` names the source
   (`name:`) and sets `schema: 2`.
 - **Front matter.** Every card has a `title`, a `summary` (at most 80 characters for a topic, 100 otherwise), and
@@ -243,8 +244,11 @@ uses the package.
   not wrap prose by hand around links. At `--width 80`, no line outside a fenced block may be wider than 80
   characters, and no printed line may be wider than 120; fenced blocks keep their line breaks, so keep their lines
   short.
-- **Text.** Cards are linted and spell-checked like any Markdown file: no body line starting with `#`, and every
-  fenced block names its language.
+- **Headings and code.** Structure a long card with `##` section headings, and deeper levels if needed. A body line
+  may not start with `# ` outside a fenced block (the title is the only first-level heading), and `## Cards`,
+  `## Examples`, and `## See also` are reserved for the headings that HelpCards generates. Give every fenced block a
+  language, such as `shell` or `yaml`.
+- **Text.** Cards are linted and spell-checked like any Markdown file.
 
 Run `pwsh ./build.ps1 -Changed` after changing a card. The `HelpCommand` unit tests validate every card, with
 warnings treated as errors, check its printed width, and check that its prose fits 80 columns at `--width 80`; an
