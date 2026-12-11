@@ -623,13 +623,15 @@ public class IntegrationTests
             _dllPath,
             "help");
 
-        // Assert: every topic is listed under the command heading, without the banner
+        // Assert: the rows of the topic table are exactly the expected topics, without the banner
         Assert.Equal(0, exitCode);
         Assert.Contains($"{HelpCommand.ToolName} help <topic>", output);
-        foreach (var topic in HelpCommand.RootCardIds)
-        {
-            Assert.Contains($"\n{topic} ", output);
-        }
+        Assert.Equal(
+            [
+                "getting-started", "command-line", "sarif-input", "reports", "quality-gates",
+                "self-validation", "troubleshooting"
+            ],
+            HelpCommandTests.ParseTopicRows(output).Select(row => row.Topic));
 
         Assert.DoesNotContain("Copyright", output);
     }
