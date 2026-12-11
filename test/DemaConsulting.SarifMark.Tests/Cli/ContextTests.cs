@@ -343,7 +343,7 @@ public class ContextTests
 
         try
         {
-            var context = Context.Create(["--log", logFile]);
+            using var context = Context.Create(["--log", logFile]);
             context.WriteLine("Before dispose");
 
             // Act
