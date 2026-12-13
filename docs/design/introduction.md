@@ -26,7 +26,7 @@ Local items:
 OTS items:
 
 - **BuildMark**, **DemaConsulting.HelpCards**, **DemaConsulting.TestResults**, **FileAssert**,
-  **Microsoft.Extensions.FileSystemGlobbing**, **Pandoc**, **ReqStream**, **ReviewMark**, **SonarMark**,
+  **Microsoft.Extensions.FileSystemGlobbing**, **Pandoc**, **ReqStream**, **ReviewMark**, **SbomMark**, **SonarMark**,
   **SysML2Tools**, **VersionMark**, **WeasyPrint**, **xUnit v3**: integration and usage design for each OTS
   software item used in the project pipeline.
 
