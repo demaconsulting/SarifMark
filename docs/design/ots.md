@@ -1,6 +1,6 @@
 # OTS Dependencies
 
-SarifMark uses three runtime OTS items and fifteen OTS tools.
+SarifMark uses three runtime OTS items and sixteen OTS tools.
 
 ## Runtime OTS Items
 
@@ -27,6 +27,7 @@ OTS tools build, test, and document the tool but never ship. They are parts of t
 - Pandoc (*pandoc.md*) — Markdown-to-HTML conversion tool
 - ReqStream (*reqstream.md*) — requirements traceability tool
 - ReviewMark (*reviewmark.md*) — file review enforcement tool
+- SbomMark (*sbommark.md*) — package SBOM generation and checking tool
 - SonarMark (*sonarmark.md*) — SonarCloud quality report tool
 - SonarScanner (*sonarscanner.md*) — SonarCloud analysis scanner
 - SysML2Tools (*sysml2tools.md*) — architecture model validation and diagram rendering tool
@@ -49,9 +50,9 @@ the MIT License under which SarifMark is distributed. Each package must demonstr
 active maintenance through regular releases and publicly available source code.
 
 DEMA Consulting pipeline tools (BuildMark, CanvasNet, DemaConsulting.TestResults, FileAssert, LintMark, Pandoc,
-ReqStream, ReviewMark, SonarMark, SysML2Tools, TextLint, VersionMark, WeasyPrint, YamlLint) are preferred because they
-are designed specifically for the Continuous Compliance workflow and provide documented compliance evidence that
-integrates directly with the project's traceability pipeline.
+ReqStream, ReviewMark, SbomMark, SonarMark, SysML2Tools, TextLint, VersionMark, WeasyPrint, YamlLint) are preferred
+because they are designed specifically for the Continuous Compliance workflow and provide documented compliance evidence
+that integrates directly with the project's traceability pipeline.
 
 Testing framework selection (xUnit v3) is based on native TRX output support, compatibility
 with the VSTest adapter required by ReqStream, and the established ecosystem around xUnit

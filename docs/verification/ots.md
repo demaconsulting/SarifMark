@@ -8,10 +8,10 @@ artifacts in `ots/`, and are verified through SarifMark's integration and unit t
 have their artifacts in `ots/tools/`, and are verified by the evidence they produce in CI, in one of three
 categories:
 
-1. **Self-validation output**: Tools that expose a `--validate` flag (BuildMark, CanvasNet, FileAssert,
-   LintMark, ReqStream, ReviewMark, SonarMark, SysML2Tools, TextLint, VersionMark, YamlLint) are exercised through
-   their own `--validate --results` self-validation as separate CI pipeline steps; the passing results confirm
-   the tool is installed and the features the repository uses are operational.
+1. **Self-validation output**: Tools that expose a `--validate` flag (BuildMark, CanvasNet, FileAssert, LintMark,
+   ReqStream, ReviewMark, SbomMark, SonarMark, SysML2Tools, TextLint, VersionMark, YamlLint) are exercised through their
+   own `--validate --results` self-validation as separate CI pipeline steps; the passing results confirm the tool is
+   installed and the features the repository uses are operational.
 2. **FileAssert assertions on produced documents**: Pandoc and WeasyPrint are verified via FileAssert
    assertions on the generated HTML and PDF files, and SonarScanner, which has no self-validation, via a
    FileAssert assertion on the SonarCloud report generated from the analysis it published.
@@ -51,6 +51,10 @@ For each OTS item, the following evidence is collected during CI pipeline execut
   pass; `lint.ps1 -All` then lints every Markdown file of the repository.
 - **SonarScanner**: The FileAssert `SonarScanner_AnalysisPublished` assertion confirms the SonarCloud report
   generated from the published analysis contains the project analysis and its quality-gate status.
+- **SbomMark**: The `dotnet sbommark --validate` step produces a TRX file confirming the SBOM generation and
+  package verification self-tests pass; after `dotnet pack`, `sbommark verify` and `sbommark check --profile
+  ntia-2021` pass for the package built by CI, and the FileAssert `SbomMark_PackageSboms` assertion confirms the
+  package carries both the CycloneDX and the SPDX SBOM.
 - **TextLint**: The `dotnet textlint --validate` step produces a TRX file confirming the spell-check self-tests
   pass; `lint.ps1 -All` then spell-checks the repository.
 - **YamlLint**: The `dotnet yamllint --validate` step produces a TRX file confirming the lint and fix self-tests

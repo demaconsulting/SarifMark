@@ -40,6 +40,7 @@ enableGlobDot: true
 words:
   - callees
   - Checkmarx
+  - cyclonedx
   - DEMA
   - demaconsulting
   - distinguishability
@@ -48,6 +49,8 @@ words:
   - nestings
   - netstandard
   - SARIF
+  - sbommark
+  - sboms
   - Sensmetry
   - shopt
   - slnx
