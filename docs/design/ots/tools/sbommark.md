@@ -42,5 +42,10 @@ The build job also runs
 package contains both SBOMs and stores the results as OTS evidence. Each invocation is a single
 process call with no persistent state.
 
+The shipped third-party packages carry reviewed concluded licenses in the SBOMs: the tool project states
+each review with a `SbomMarkConclude` item (package, reviewed version range, declared license, concluded
+license, and reason), so a changed license or a new major version surfaces as a build warning until it is
+reviewed again.
+
 The SBOMs are part of the package that the `integration-test` and `build-docs` jobs install and run, so
 installing SarifMark from the package built by the same run is unaffected by them.
