@@ -16,7 +16,8 @@ dependency where the tool being verified is also responsible for producing the e
 
 **Pandoc_BuildNotesHtml**: Pandoc converts the build-notes Markdown collection to an HTML file; FileAssert assertions
 confirm the output file exists, has non-trivial size, contains a valid `<title>` element, and includes expected build
-content. This scenario is verified by FileAssert assertions in the CI pipeline.
+content, including the SBOM section ("Dependency Report" and a shipped component). This scenario is verified by
+FileAssert assertions in the CI pipeline.
 
 **Pandoc_CodeQualityHtml**: Pandoc converts the code-quality report Markdown collection to an HTML file; FileAssert
 assertions confirm the output file exists, has non-trivial size, contains a valid `<title>` element, and includes
