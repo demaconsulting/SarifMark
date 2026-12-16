@@ -15,7 +15,8 @@ the evidence.
 ### Test Scenarios
 
 **WeasyPrint_BuildNotesPdf**: WeasyPrint converts the build-notes HTML document to a PDF file; FileAssert assertions
-confirm the output file exists, has non-trivial size, contains at least one page, and includes expected rendered text.
+confirm the output file exists, has non-trivial size, contains at least one page, and includes expected rendered text,
+including the SBOM section ("Dependency Report" and a shipped component).
 This scenario is verified by FileAssert assertions in the CI pipeline.
 
 **WeasyPrint_CodeQualityPdf**: WeasyPrint converts the code-quality report HTML document to a PDF file; FileAssert
