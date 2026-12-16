@@ -585,7 +585,7 @@ jobs:
           dotnet versionmark --capture --job-id "build-docs" \
             --output "artifacts/versionmark-build-docs.json" -- \
             dotnet git pandoc weasyprint sonarmark reqstream \
-              buildmark versionmark reviewmark fileassert sysml2tools canvasnet textlint
+              buildmark versionmark reviewmark fileassert sysml2tools canvasnet textlint sbommark
           echo "✓ Tool versions captured"
 
       # === PREPARE DOCUMENT OUTPUT ===
