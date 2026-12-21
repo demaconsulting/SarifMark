@@ -58,6 +58,22 @@ public record SarifFinding
     public int? StartLine { get; }
 
     /// <summary>
+    ///     Gets the related locations of the finding that carry a usable <c>id</c>, so that embedded
+    ///     message links of the form <c>[text](n)</c> can be resolved to the location they refer to.
+    ///     Empty when the SARIF result has no identifiable related locations.
+    /// </summary>
+    public IReadOnlyList<RelatedLocation> RelatedLocations { get; }
+
+    /// <summary>
+    ///     Represents one entry of a SARIF result's <c>relatedLocations</c> array, which is the target
+    ///     of an embedded message link whose destination is the entry's <c>id</c> (SARIF 2.1.0 §3.11.6).
+    /// </summary>
+    /// <param name="Id">The non-negative location identifier that embedded links refer to.</param>
+    /// <param name="Uri">The file URI of the related location, or null when it has none.</param>
+    /// <param name="StartLine">The starting line of the related location, or null when it has none.</param>
+    public sealed record RelatedLocation(int Id, string? Uri, int? StartLine);
+
+    /// <summary>
     ///     Internal constructor to enforce that instances are only created through the validated parsing pipeline.
     /// </summary>
     /// <remarks>
@@ -74,12 +90,69 @@ public record SarifFinding
     /// <param name="message">The message text.</param>
     /// <param name="uri">The file URI.</param>
     /// <param name="startLine">The starting line number.</param>
-    internal SarifFinding(string ruleId, string level, string message, string? uri, int? startLine)
+    /// <param name="relatedLocations">
+    ///     The related locations that embedded message links can refer to; null or empty is normalized to a
+    ///     shared empty list so that findings without related locations are represented identically.
+    /// </param>
+    internal SarifFinding(
+        string ruleId,
+        string level,
+        string message,
+        string? uri,
+        int? startLine,
+        IReadOnlyList<RelatedLocation>? relatedLocations = null)
     {
         RuleId = ruleId;
         Level = level;
         Message = message;
         Uri = uri;
         StartLine = startLine;
+        RelatedLocations = relatedLocations is { Count: > 0 } ? relatedLocations : Array.Empty<RelatedLocation>();
+    }
+
+    /// <summary>
+    ///     Determines value equality, comparing <see cref="RelatedLocations"/> element by element.
+    /// </summary>
+    /// <remarks>
+    ///     The compiler-generated record equality would compare the related-location list by reference,
+    ///     which would make two findings parsed from the same SARIF content unequal. Related locations are
+    ///     part of the finding's value because they change how its message is rendered (embedded links are
+    ///     resolved against them), so they are compared by value rather than ignored; the elements are
+    ///     records and compare by value. Findings without related locations compare exactly as they did
+    ///     before related locations existed.
+    /// </remarks>
+    /// <param name="other">The finding to compare with.</param>
+    /// <returns><see langword="true"/> when all members, including the related locations, are equal.</returns>
+    public virtual bool Equals(SarifFinding? other)
+    {
+        return other is not null &&
+               EqualityContract == other.EqualityContract &&
+               RuleId == other.RuleId &&
+               Level == other.Level &&
+               Message == other.Message &&
+               Uri == other.Uri &&
+               StartLine == other.StartLine &&
+               RelatedLocations.SequenceEqual(other.RelatedLocations);
+    }
+
+    /// <summary>
+    ///     Computes a hash code consistent with <see cref="Equals(SarifFinding)"/>, including the related locations.
+    /// </summary>
+    /// <returns>The hash code.</returns>
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(EqualityContract);
+        hash.Add(RuleId);
+        hash.Add(Level);
+        hash.Add(Message);
+        hash.Add(Uri);
+        hash.Add(StartLine);
+        foreach (var related in RelatedLocations)
+        {
+            hash.Add(related);
+        }
+
+        return hash.ToHashCode();
     }
 }

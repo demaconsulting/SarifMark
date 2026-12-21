@@ -131,3 +131,60 @@ sections:
                   - SarifRun_ToMarkdown_NoResults_ShowsFoundNoResults
                   - SarifRun_ToMarkdown_OneResult_UsesSingularForm
                   - SarifRun_ToMarkdown_MultipleResults_UsesPluralForm
+
+              - id: SarifMark-SarifRun-EmbeddedLinks
+                title: >-
+                  The SarifRun unit shall render each embedded link in a finding message
+                  without emitting a Markdown link to a target that does not exist.
+                  An integer target naming a related location shall be shown as the link
+                  text followed by that location in the report's location format; an
+                  integer target naming no related location shall keep only the link text;
+                  an absolute http, https, ftp, or mailto URI shall remain a Markdown link;
+                  any other URI shall be shown as the link text followed by the URI in a
+                  code span.
+                justification: >-
+                  SARIF 2.1.0 section 3.11.6 allows messages to embed links whose target is
+                  a related-location id or a URI. Copying them verbatim writes a link to a
+                  nonexistent target that Markdown renderers and strict link checkers
+                  (for example PrintMark PM0006) reject. Resolving ids to the location keeps
+                  the information, web links remain useful, and relative or non-web URIs
+                  cannot be resolved by the report reader and could be unsafe if clickable
+                  (for example a javascript: URI), so they are shown inertly.
+                tags: [internal]
+                tests:
+                  - SarifRun_ToMarkdown_EmbeddedLinkMatchingRelatedLocation_ShowsTextAndLocation
+                  - SarifRun_ToMarkdown_EmbeddedLinkRelatedLocationWithoutLine_ShowsFileOnly
+                  - SarifRun_ToMarkdown_EmbeddedLinkEmptyText_ShowsLocationOnly
+                  - SarifRun_ToMarkdown_EmbeddedLinkNoMatchingRelatedLocation_KeepsOnlyText
+                  - SarifRun_ToMarkdown_EmbeddedLinkRelatedLocationWithoutUri_KeepsOnlyText
+                  - SarifRun_ToMarkdown_EmbeddedLinkMultiple_RewritesEach
+                  - SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUri_KeepsMarkdownLink
+                  - SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUriWithParentheses_EncodesDestination
+                  - SarifRun_ToMarkdown_EmbeddedLinkAfterBang_DoesNotBecomeImage
+                  - SarifRun_ToMarkdown_EmbeddedLinkAfterBackslashBang_DoesNotBecomeImage
+                  - SarifRun_ToMarkdown_EmbeddedLinkRelativeUri_ShowsTextAndCodeSpan
+                  - SarifRun_ToMarkdown_EmbeddedLinkUnsafeScheme_ShowsTextAndCodeSpan
+                  - SarifRun_ToMarkdown_EmbeddedLinkRelativeUriWithBacktick_UsesLongerFence
+                  - SarifRun_ToMarkdown_EmbeddedLinkEmptyDestination_KeepsOnlyText
+
+              - id: SarifMark-SarifRun-MessageEscaping
+                title: >-
+                  The SarifRun unit shall write finding message text so that square
+                  brackets cannot form Markdown links or references: SARIF escapes of
+                  literal brackets in message text shall be decoded and written as
+                  Markdown-escaped literal brackets, and all other square brackets shall
+                  be Markdown-escaped, while message text without brackets is unchanged.
+                justification: >-
+                  SARIF 2.1.0 section 3.11.6 marks literal brackets in message text with a
+                  backslash escape. Writing them to Markdown unescaped could create links or
+                  references to targets that do not exist, which strict link checkers
+                  reject; escaping them renders the same text without that risk, and leaving
+                  all other text untouched keeps existing reports stable.
+                tags: [internal]
+                tests:
+                  - SarifRun_ToMarkdown_EscapedBrackets_AreLiteralAndNotALink
+                  - SarifRun_ToMarkdown_EscapedBracketsInLinkText_AreDecodedThenEscaped
+                  - SarifRun_ToMarkdown_StrayBrackets_AreEscaped
+                  - SarifRun_ToMarkdown_BackslashBeforeBracket_IsDoubled
+                  - SarifRun_ToMarkdown_BackslashRunBeforeBracket_KeepsOddParity
+                  - SarifRun_ToMarkdown_MessageWithoutBrackets_IsUnchanged

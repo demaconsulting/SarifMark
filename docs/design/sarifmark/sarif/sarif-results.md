@@ -67,6 +67,19 @@ If the `results` array is absent or not an array, returns an empty list. For eac
 element, `IsSuppressed` checks for a non-empty `suppressions` array; suppressed entries
 are skipped.
 
+**ParseRelatedLocations**: Collects the related locations a message can link to.
+
+- *Parameters*: `JsonElement resultElement` — the result JSON element
+- *Returns*: `List<SarifFinding.RelatedLocation>` — in file order; empty when the result has
+  no `relatedLocations` array
+
+Each `relatedLocations` entry becomes a `RelatedLocation` only if it is an object with a
+non-negative integer `id` (SARIF 2.1.0 §3.11.6 forbids negative link targets, and an entry
+without an `id` cannot be named by a link). When an `id` repeats, the first entry wins so a
+malformed file resolves deterministically. The `Uri` and `StartLine` come from the entry's
+`physicalLocation` through the same `ParseUri` and `ParseStartLine` helpers used for the
+result's own location, so related locations are described exactly like result locations.
+
 **ExtractFileCount**: Returns the length of the `artifacts` array in the run element; `0`
 when the array is absent or not an array.
 

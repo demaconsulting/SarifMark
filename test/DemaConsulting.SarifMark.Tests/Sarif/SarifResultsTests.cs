@@ -1582,5 +1582,73 @@ public sealed class SarifResultsTests : IDisposable
         Assert.Empty(filtered.Runs[0].Results);
     }
 
+    /// <summary>
+    ///     Test that Read keeps the related locations that have a non-negative integer id, and skips
+    ///     entries with no id, a negative id, or an id already seen.
+    /// </summary>
+    [Fact]
+    public void SarifResults_Read_RelatedLocations_KeepsIdentifiableEntries()
+    {
+        // Arrange
+        var sarifFile = PathHelpers.SafePathCombine(AppContext.BaseDirectory, "TestData/embedded-links.sarif");
+        Assert.True(File.Exists(sarifFile), $"Test SARIF file not found at {sarifFile}");
+
+        // Act
+        var results = SarifResults.Read(sarifFile);
+
+        // Assert: the CodeQL-style result keeps its single related location
+        var codeQl = results.Runs[0].Results[0];
+        var missedWhere = Assert.Single(codeQl.RelatedLocations);
+        Assert.Equal(1, missedWhere.Id);
+        Assert.Equal("test/Project.Tests/Utilities/UtilitiesSubsystemTests.cs", missedWhere.Uri);
+        Assert.Equal(142, missedWhere.StartLine);
+
+        // Assert: no-id, negative-id, and duplicate-id entries are skipped; an id with no location data is kept
+        var other = results.Runs[0].Results[1];
+        Assert.Equal(2, other.RelatedLocations.Count);
+        Assert.Equal(3, other.RelatedLocations[0].Id);
+        Assert.Equal("src/Project/First.cs", other.RelatedLocations[0].Uri);
+        Assert.Equal(3, other.RelatedLocations[0].StartLine);
+        Assert.Equal(4, other.RelatedLocations[1].Id);
+        Assert.Null(other.RelatedLocations[1].Uri);
+        Assert.Null(other.RelatedLocations[1].StartLine);
+    }
+
+    /// <summary>
+    ///     Test that Read produces no related locations for a result that has none.
+    /// </summary>
+    [Fact]
+    public void SarifResults_Read_NoRelatedLocations_RelatedLocationsEmpty()
+    {
+        // Arrange
+        var sarifFile = PathHelpers.SafePathCombine(AppContext.BaseDirectory, "TestData/sample.sarif");
+
+        // Act
+        var results = SarifResults.Read(sarifFile);
+
+        // Assert
+        Assert.Empty(results.Runs[0].Results[0].RelatedLocations);
+    }
+
+    /// <summary>
+    ///     Test that findings parsed from the same SARIF file twice compare equal, whether or not they
+    ///     have related locations.
+    /// </summary>
+    [Fact]
+    public void SarifResults_Read_SameFileTwice_FindingsCompareEqual()
+    {
+        // Arrange
+        var withRelated = PathHelpers.SafePathCombine(AppContext.BaseDirectory, "TestData/embedded-links.sarif");
+        var withoutRelated = PathHelpers.SafePathCombine(AppContext.BaseDirectory, "TestData/sample.sarif");
+
+        // Act & Assert: each file yields findings that are equal to those parsed again from it
+        foreach (var file in new[] { withRelated, withoutRelated })
+        {
+            var first = SarifResults.Read(file).Runs[0].Results;
+            var second = SarifResults.Read(file).Runs[0].Results;
+            Assert.Equal(first, second);
+        }
+    }
+
 }
 

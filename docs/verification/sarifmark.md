@@ -7,7 +7,7 @@ tests reside in `test/DemaConsulting.SarifMark.Tests/IntegrationTests.cs` and in
 `DemaConsulting.SarifMark.dll` end-to-end via the `Runner.Run` helper, which executes
 `dotnet {dllPath} {args}` as a subprocess and captures exit codes and console output for assertion. No mocking is
 used at the system level; the full compiled binary is exercised against real SARIF test-data files
-(`sample.sarif`, `multi-result.sarif`, `multi-run.sarif`, `invalid.sarif`) stored in
+(`sample.sarif`, `multi-result.sarif`, `multi-run.sarif`, `embedded-links.sarif`, `invalid.sarif`) stored in
 `test/DemaConsulting.SarifMark.Tests/TestData/`. The `DemaConsulting.TestResults` OTS package is verified through
 integration tests in `ValidationTests.cs` that exercise the package within the self-validation pipeline. Unit
 tests exercise individual classes directly with console streams
@@ -185,6 +185,13 @@ This scenario is tested by `Sarif_GenerateReport_FileCount_ContainsFileCount`.
 results and `--report {path}`; assert exit code is 0, the report file is created, and the report contains the tool
 attribution line (`**Tool:**`), confirming the tool generates a valid report for a clean SARIF file with no findings.
 This scenario is tested by `SarifMark_ValidSarif_NoIssues_GeneratesReport`.
+
+**SarifMark_EmbeddedLinks_ResolvedToRelatedLocationInReport**: Invoke the tool with `--sarif embedded-links.sarif
+--report {path}`, where the SARIF file is CodeQL-style and its `cs/linq/missed-where` message embeds `[text](1)` with
+a matching related location; assert exit code is 0, the report line contains the link text followed by the related
+location in `file(line)` form, and the report contains no `](1)`, confirming the defect reported in issue 194 is fixed
+end-to-end through the compiled binary.
+This scenario is tested by `SarifMark_EmbeddedLinks_ResolvedToRelatedLocationInReport`.
 
 **SarifMark_ValidateResultsParameter_WritesResultsFile**: Invoke the tool with `--validate --results {path.trx}`;
 assert exit code is 0 and the TRX results file is created and contains a `<TestRun` element, confirming that the

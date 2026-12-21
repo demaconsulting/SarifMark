@@ -67,3 +67,24 @@ sections:
                 tags: [internal]
                 tests:
                   - SarifFinding_Constructor_NullStartLine_StartLinePropertyIsNull
+
+              - id: SarifMark-SarifFinding-RelatedLocations
+                title: >-
+                  The SarifFinding unit shall preserve the identified related locations
+                  provided at creation, shall have none when none are provided, and shall
+                  compare equal to another finding only when the related locations are
+                  equal element by element.
+                justification: >-
+                  Embedded message links of the form [text](n) refer to a related
+                  location by its id (SARIF 2.1.0 section 3.11.6), so the finding must
+                  carry those locations for the report formatter to resolve the links
+                  without needing the original SARIF file. They change how the message
+                  is rendered, so they are part of the finding's value: comparing them
+                  by value keeps two findings parsed from the same content equal, as
+                  findings were before related locations existed.
+                tags: [internal]
+                tests:
+                  - SarifFinding_Constructor_RelatedLocationsProvided_StoresRelatedLocations
+                  - SarifFinding_Constructor_NoRelatedLocations_RelatedLocationsEmpty
+                  - SarifFinding_Equality_EmptyRelatedLocationList_EqualsFindingWithoutRelatedLocations
+                  - SarifFinding_Equality_RelatedLocations_ComparedByValue

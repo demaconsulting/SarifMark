@@ -252,3 +252,18 @@ This scenario is tested by `SarifResults_Exclude_PreservesRunMetadata`.
 finding's `Uri` only in character case; assert the finding is removed, documenting the observed case-insensitive
 default `Matcher` behavior.
 This scenario is tested by `SarifResults_Exclude_DifferentCase_StillMatches`.
+
+**SarifResults_Read_RelatedLocations_KeepsIdentifiableEntries**: Read `embedded-links.sarif`, a CodeQL-style file whose
+results carry `relatedLocations`; assert the first result keeps its single related location (id, file, line), and the
+second result keeps only the entries with a non-negative integer `id` — an entry without an `id`, one with a negative
+`id`, and one repeating an earlier `id` are skipped, and an entry with an `id` but no location data is kept with a
+`null` `Uri` and `StartLine`.
+This scenario is tested by `SarifResults_Read_RelatedLocations_KeepsIdentifiableEntries`.
+
+**SarifResults_Read_NoRelatedLocations_RelatedLocationsEmpty**: Read `sample.sarif`, whose results have no
+`relatedLocations`; assert the finding's `RelatedLocations` is empty.
+This scenario is tested by `SarifResults_Read_NoRelatedLocations_RelatedLocationsEmpty`.
+
+**SarifResults_Read_SameFileTwice_FindingsCompareEqual**: Read `embedded-links.sarif` (with related locations) and
+`sample.sarif` (without) twice each; assert the findings parsed from the same file compare equal.
+This scenario is tested by `SarifResults_Read_SameFileTwice_FindingsCompareEqual`.

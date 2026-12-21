@@ -251,6 +251,16 @@ line break). The location prefix follows these rules:
 - `"uri"` — when the URI is set but no start line is present
 - `"uri(startLine)"` — when both URI and start line are present
 
+The `message` part of a result line is the SARIF message text with embedded links rewritten
+(`SarifRun.FormatMessage`): `[text](n)` with an integer `n` naming one of the result's related
+locations becomes `text (location)` using the same location format as above (for example
+`implicitly filters its target sequence (test/Tests.cs(142))`); an integer naming no related
+location keeps only `text`; an absolute `http`, `https`, `ftp` or `mailto` URI stays a Markdown
+link; any other URI is shown as `text (` followed by the URI in a code span and `)`. Literal
+square brackets (including SARIF `\[` and `\]` escapes) are written as `\[` and `\]`. The report
+therefore never contains a Markdown link whose target does not exist. Message text without
+square brackets is written unchanged.
+
 Suppressed results — those whose SARIF `suppressions` array is non-empty — are
 excluded from the count and do not appear as result lines.
 

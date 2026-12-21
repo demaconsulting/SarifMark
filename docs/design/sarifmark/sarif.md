@@ -14,7 +14,8 @@ It has no dependency on the `Cli` subsystem and contains no mutable state. The s
 contains three units:
 
 - **SarifFinding**: an immutable record representing a single analysis finding (rule ID,
-  severity, message, optional location).
+  severity, message, optional location, and the related locations that embedded message links
+  refer to).
 - **SarifRun**: an immutable record representing all results from a single tool run,
   plus a `ToMarkdown` method for generating a per-run report.
 - **SarifResults**: the root record holding all runs from a SARIF file, providing
@@ -71,9 +72,15 @@ The SARIF reading and reporting pipeline flows through the three units in sequen
    array, returning the runs JSON element.
 4. For each run element, `ExtractToolInformation`, `ParseResults`, and `ExtractFileCount`
    produce a `SarifRun` record. `ParseResults` uses `IsSuppressed` to filter suppressed
-   results before constructing `SarifFinding` records.
+   results before constructing `SarifFinding` records, each carrying the identifiable
+   `relatedLocations` of its result.
 5. The completed `SarifResults` record is returned to `Program`.
 6. If `--exclude` glob patterns were supplied, `Program` calls `SarifResults.Exclude` to
    remove matching findings from every run before enforcement or report generation.
 7. `Program` calls `SarifResults.ToMarkdown` when `--report` is specified; the markdown
-   string is written to disk with `File.WriteAllText`.
+   string is written to disk with `File.WriteAllText`. While the report is generated,
+   `SarifRun.FormatMessage` rewrites links embedded in message text (`[text](n)`, SARIF 2.1.0
+   §3.11.6) so the report never contains a Markdown link to a nonexistent target: an integer
+   target is resolved to the related location it names (shown as plain text in the report's own
+   location format), and URI targets are kept as links only when absolute and web-style — see
+   *SarifRun* design.

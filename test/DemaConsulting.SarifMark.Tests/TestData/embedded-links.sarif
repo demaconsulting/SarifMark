@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "CodeQL",
+          "semanticVersion": "2.20.0"
+        }
+      },
+      "artifacts": [
+        { "location": { "uri": "test/Project.Tests/Utilities/UtilitiesSubsystemTests.cs" } },
+        { "location": { "uri": "src/Project/Program.cs" } }
+      ],
+      "results": [
+        {
+          "ruleId": "cs/linq/missed-where",
+          "level": "warning",
+          "message": {
+            "text": "This foreach loop [implicitly filters its target sequence](1) - consider filtering the sequence explicitly using '.Where(...)'."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "test/Project.Tests/Utilities/UtilitiesSubsystemTests.cs" },
+                "region": { "startLine": 140 }
+              }
+            }
+          ],
+          "relatedLocations": [
+            {
+              "id": 1,
+              "physicalLocation": {
+                "artifactLocation": { "uri": "test/Project.Tests/Utilities/UtilitiesSubsystemTests.cs" },
+                "region": { "startLine": 142 }
+              },
+              "message": { "text": "implicitly filters its target sequence" }
+            }
+          ]
+        },
+        {
+          "ruleId": "cs/other",
+          "level": "note",
+          "message": {
+            "text": "See [the guide](https://example.com/guide) and [notes](docs/notes.md) but [nowhere](7) or \\[0\\] literally."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "src/Project/Program.cs" },
+                "region": { "startLine": 12 }
+              }
+            }
+          ],
+          "relatedLocations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "src/Project/NoId.cs" },
+                "region": { "startLine": 1 }
+              }
+            },
+            {
+              "id": -1,
+              "physicalLocation": {
+                "artifactLocation": { "uri": "src/Project/Negative.cs" }
+              }
+            },
+            {
+              "id": 3,
+              "physicalLocation": {
+                "artifactLocation": { "uri": "src/Project/First.cs" },
+                "region": { "startLine": 3 }
+              }
+            },
+            {
+              "id": 3,
+              "physicalLocation": {
+                "artifactLocation": { "uri": "src/Project/Duplicate.cs" },
+                "region": { "startLine": 9 }
+              }
+            },
+            {
+              "id": 4
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
