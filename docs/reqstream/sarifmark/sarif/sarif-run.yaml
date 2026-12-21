@@ -161,6 +161,7 @@ sections:
                   - SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUri_KeepsMarkdownLink
                   - SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUriWithParentheses_EncodesDestination
                   - SarifRun_ToMarkdown_EmbeddedLinkAfterBang_DoesNotBecomeImage
+                  - SarifRun_ToMarkdown_EmbeddedLinkAfterBackslashBang_DoesNotBecomeImage
                   - SarifRun_ToMarkdown_EmbeddedLinkRelativeUri_ShowsTextAndCodeSpan
                   - SarifRun_ToMarkdown_EmbeddedLinkUnsafeScheme_ShowsTextAndCodeSpan
                   - SarifRun_ToMarkdown_EmbeddedLinkRelativeUriWithBacktick_UsesLongerFence
@@ -185,4 +186,5 @@ sections:
                   - SarifRun_ToMarkdown_EscapedBracketsInLinkText_AreDecodedThenEscaped
                   - SarifRun_ToMarkdown_StrayBrackets_AreEscaped
                   - SarifRun_ToMarkdown_BackslashBeforeBracket_IsDoubled
+                  - SarifRun_ToMarkdown_BackslashRunBeforeBracket_KeepsOddParity
                   - SarifRun_ToMarkdown_MessageWithoutBrackets_IsUnchanged

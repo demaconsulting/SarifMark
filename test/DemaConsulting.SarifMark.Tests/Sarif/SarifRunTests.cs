@@ -445,7 +445,13 @@ public class SarifRunTests
     public void SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUri_KeepsMarkdownLink()
     {
         // Arrange
-        string[] uris = ["http://example.com/a", "https://example.com/a?b=c#d", "mailto:team@example.com"];
+        string[] uris =
+        [
+            "http://example.com/a",
+            "https://example.com/a?b=c#d",
+            "ftp://example.com/a",
+            "mailto:team@example.com"
+        ];
 
         foreach (var uri in uris)
         {
@@ -486,6 +492,43 @@ public class SarifRunTests
 
         // Assert
         Assert.Equal("Look \\![logo](https://example.com/logo.png) here.", rendered);
+    }
+
+    /// <summary>
+    ///     Test that a <c>!</c> already escaped by the message's own backslash is not escaped again (which
+    ///     would leave an even backslash run and an image), and that an even run gains the missing escape.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_EmbeddedLinkAfterBackslashBang_DoesNotBecomeImage()
+    {
+        // Arrange - No special setup needed
+
+        // Act
+        var alreadyEscaped = RenderMessage(@"Look \![logo](https://example.com/logo.png) here.");
+        var evenRun = RenderMessage(@"Look \\![logo](https://example.com/logo.png) here.");
+
+        // Assert: one backslash escapes the '!'; two backslashes do not, so a third is added
+        Assert.Equal(@"Look \![logo](https://example.com/logo.png) here.", alreadyEscaped);
+        Assert.Equal(@"Look \\\![logo](https://example.com/logo.png) here.", evenRun);
+    }
+
+    /// <summary>
+    ///     Test that a run of backslashes before a literal bracket is doubled as a whole, so the number of
+    ///     backslashes before the escaped bracket stays odd, and likewise before a closing parenthesis.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_BackslashRunBeforeBracket_KeepsOddParity()
+    {
+        // Arrange
+        var related = new SarifFinding.RelatedLocation(1, @"C:\dir\", null);
+
+        // Act: decoded text is a,\,\,[ ; the related location ends in a backslash before the closing parenthesis
+        var bracket = RenderMessage(@"a\\\[x]");
+        var location = RenderMessage("See [here](1).", related);
+
+        // Assert
+        Assert.Equal(@"a\\\\\[x\]", bracket);
+        Assert.Equal(@"See here (C:\dir\\).", location);
     }
 
     /// <summary>

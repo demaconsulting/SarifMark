@@ -79,16 +79,21 @@ would lose information the producer supplied; the URI in a code span keeps it, i
 inert, and cannot be mistaken for a working link. The same rendering is used for absolute
 URIs with a scheme that must not become clickable (for example `javascript:` or `data:`),
 because SARIF messages come from tools whose output is not trusted (SARIF 2.1.0 §3.11.4.2).
-A `!` directly before a kept absolute link is escaped so the link cannot become an image that
-a renderer would fetch.
+A `!` directly before a kept absolute link would turn it into an image, which a renderer fetches.
+`EscapeTrailingBang` therefore adds a backslash before the `!` — but only when the number of
+consecutive backslashes already before it is even, since an odd count (for example a message
+that already contains `\!`) has escaped it already and one more backslash would cancel that.
 
 *Markdown escaping.* The repository previously wrote message text verbatim and had no
 escaping. The only Markdown construct in message text that can produce a broken link is a
 square bracket, so all text outside a kept link has `[` and `]` written as `\[` and `\]`. This
 renders as the same text but cannot form a link or reference, whether the bracket came from a
-SARIF `\[` escape or was written bare (for example `array[i]`). A backslash is doubled only where
-it would otherwise cancel a bracket escape (directly before a bracket, or at the end of text
-that precedes a link) and in link text decoded from SARIF escapes; all other characters,
+SARIF `\[` escape or was written bare (for example `array[i]`). Markdown reads backslashes in
+pairs, so a bracket escape only works when an odd number of backslashes precedes the bracket: a
+run of literal backslashes that ends at a bracket, or at the end of text that is followed by a
+bracket or closing parenthesis (as when a related location is shown in parentheses), is doubled
+as a whole, which keeps the count before the escaped bracket odd. Backslashes in link text
+decoded from SARIF escapes are always doubled; all other characters,
 including other backslashes, `*`, `_`, `<` and `{0}`, are written exactly as before. Text
 containing no square brackets is therefore byte-for-byte unchanged. Raw HTML and
 other Markdown syntax are not modified: SARIF producers must not emit them (§3.11.4.2) and they

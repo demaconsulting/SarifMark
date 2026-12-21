@@ -1630,5 +1630,25 @@ public sealed class SarifResultsTests : IDisposable
         Assert.Empty(results.Runs[0].Results[0].RelatedLocations);
     }
 
+    /// <summary>
+    ///     Test that findings parsed from the same SARIF file twice compare equal, whether or not they
+    ///     have related locations.
+    /// </summary>
+    [Fact]
+    public void SarifResults_Read_SameFileTwice_FindingsCompareEqual()
+    {
+        // Arrange
+        var withRelated = PathHelpers.SafePathCombine(AppContext.BaseDirectory, "TestData/embedded-links.sarif");
+        var withoutRelated = PathHelpers.SafePathCombine(AppContext.BaseDirectory, "TestData/sample.sarif");
+
+        // Act & Assert: each file yields findings that are equal to those parsed again from it
+        foreach (var file in new[] { withRelated, withoutRelated })
+        {
+            var first = SarifResults.Read(file).Runs[0].Results;
+            var second = SarifResults.Read(file).Runs[0].Results;
+            Assert.Equal(first, second);
+        }
+    }
+
 }
 

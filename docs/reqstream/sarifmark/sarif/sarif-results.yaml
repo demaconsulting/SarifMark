@@ -315,3 +315,4 @@ sections:
                 tests:
                   - SarifResults_Read_RelatedLocations_KeepsIdentifiableEntries
                   - SarifResults_Read_NoRelatedLocations_RelatedLocationsEmpty
+                  - SarifResults_Read_SameFileTwice_FindingsCompareEqual

@@ -263,3 +263,7 @@ This scenario is tested by `SarifResults_Read_RelatedLocations_KeepsIdentifiable
 **SarifResults_Read_NoRelatedLocations_RelatedLocationsEmpty**: Read `sample.sarif`, whose results have no
 `relatedLocations`; assert the finding's `RelatedLocations` is empty.
 This scenario is tested by `SarifResults_Read_NoRelatedLocations_RelatedLocationsEmpty`.
+
+**SarifResults_Read_SameFileTwice_FindingsCompareEqual**: Read `embedded-links.sarif` (with related locations) and
+`sample.sarif` (without) twice each; assert the findings parsed from the same file compare equal.
+This scenario is tested by `SarifResults_Read_SameFileTwice_FindingsCompareEqual`.

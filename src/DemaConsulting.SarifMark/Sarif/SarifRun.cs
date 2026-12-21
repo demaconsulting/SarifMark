@@ -339,10 +339,7 @@ public record SarifRun
         if (IsLinkableUri(destination))
         {
             // A preceding '!' would turn the link into an image, which fetches the target when rendered
-            if (sb.Length > 0 && sb[^1] == '!')
-            {
-                sb.Insert(sb.Length - 1, '\\');
-            }
+            EscapeTrailingBang(sb);
 
             var linkText = text.Length > 0 ? text : destination;
             sb.Append('[');
@@ -438,12 +435,15 @@ public record SarifRun
     /// <summary>
     ///     Escapes text for Markdown so that its square brackets can never form a link or reference.
     /// </summary>
+    /// <remarks>
+    ///     The text is always written inside parentheses, so a trailing backslash run is doubled too.
+    /// </remarks>
     /// <param name="text">The text to escape.</param>
     /// <returns>The escaped text.</returns>
     private static string EscapeText(string text)
     {
         var sb = new StringBuilder(text.Length);
-        AppendEscaped(sb, text, escapeAllBackslashes: false, followedByLink: false);
+        AppendEscaped(sb, text, escapeAllBackslashes: false, followedByLink: true);
         return sb.ToString();
     }
 
@@ -451,36 +451,85 @@ public record SarifRun
     ///     Appends text with its square brackets escaped as <c>\[</c> and <c>\]</c>.
     /// </summary>
     /// <remarks>
-    ///     A backslash is doubled only when it would otherwise escape something that was not meant to be
-    ///     escaped: one directly before a bracket (so the bracket escape is not consumed), or one at the
-    ///     end of the text when the text is followed by a link bracket. Other backslashes are written
-    ///     verbatim, as SarifMark has always done for message text, unless the text has been decoded from
-    ///     SARIF link-text escapes, in which case every backslash is doubled.
+    ///     Markdown reads a run of backslashes in pairs, so a bracket escape only works when the number of
+    ///     backslashes directly before the bracket is odd. A run of literal backslashes that ends at a bracket
+    ///     (or at the end of the text when the text is followed by a bracket or parenthesis) is therefore
+    ///     doubled as a whole, which keeps the run's parity correct once the bracket's own escape is added.
+    ///     Other backslashes are written verbatim, as SarifMark has always done for message text, unless the
+    ///     text has been decoded from SARIF link-text escapes, in which case every backslash is doubled.
     /// </remarks>
     /// <param name="sb">The StringBuilder to append to.</param>
     /// <param name="text">The decoded text.</param>
     /// <param name="escapeAllBackslashes">True to double every backslash.</param>
-    /// <param name="followedByLink">True when the next output character is a link bracket or closing bracket.</param>
+    /// <param name="followedByLink">True when the next output character is a bracket or parenthesis.</param>
     private static void AppendEscaped(StringBuilder sb, string text, bool escapeAllBackslashes, bool followedByLink)
     {
-        for (var i = 0; i < text.Length; i++)
+        var i = 0;
+        while (i < text.Length)
         {
-            var c = text[i];
-            if (c is '[' or ']')
+            if (text[i] is '[' or ']')
             {
-                sb.Append('\\').Append(c);
+                sb.Append('\\').Append(text[i]);
+                i++;
             }
-            else if (c == '\\' &&
-                     (escapeAllBackslashes ||
-                      (i + 1 < text.Length && text[i + 1] is '[' or ']') ||
-                      (i == text.Length - 1 && followedByLink)))
+            else if (text[i] == '\\')
             {
-                sb.Append("\\\\");
+                // Find the end of the backslash run so the whole run is doubled or left alone together
+                var end = i;
+                while (end < text.Length && text[end] == '\\')
+                {
+                    end++;
+                }
+
+                var doubled = escapeAllBackslashes || RunIsFollowedByBracket(text, end, followedByLink);
+                sb.Append('\\', doubled ? 2 * (end - i) : end - i);
+                i = end;
             }
             else
             {
-                sb.Append(c);
+                sb.Append(text[i]);
+                i++;
             }
+        }
+    }
+
+    /// <summary>
+    ///     Determines whether the text position after a backslash run holds, or will be followed by, a bracket.
+    /// </summary>
+    /// <param name="text">The text being escaped.</param>
+    /// <param name="end">The index just after the backslash run.</param>
+    /// <param name="followedByLink">True when the text is followed by a bracket or parenthesis in the output.</param>
+    /// <returns>True when the backslash run would otherwise interact with a following bracket.</returns>
+    private static bool RunIsFollowedByBracket(string text, int end, bool followedByLink)
+    {
+        return end < text.Length ? text[end] is '[' or ']' : followedByLink;
+    }
+
+    /// <summary>
+    ///     Escapes a trailing <c>!</c> in the output so that a link appended next cannot become an image.
+    /// </summary>
+    /// <remarks>
+    ///     An image would be fetched when the report is rendered. The <c>!</c> is already escaped when an
+    ///     odd number of backslashes precedes it, so a backslash is added only when that count is even.
+    /// </remarks>
+    /// <param name="sb">The output written so far.</param>
+    private static void EscapeTrailingBang(StringBuilder sb)
+    {
+        if (sb.Length == 0 || sb[^1] != '!')
+        {
+            return;
+        }
+
+        // Count the consecutive backslashes directly before the '!'
+        var backslashes = 0;
+        for (var i = sb.Length - 2; i >= 0 && sb[i] == '\\'; i--)
+        {
+            backslashes++;
+        }
+
+        if (backslashes % 2 == 0)
+        {
+            sb.Insert(sb.Length - 1, '\\');
         }
     }
 }

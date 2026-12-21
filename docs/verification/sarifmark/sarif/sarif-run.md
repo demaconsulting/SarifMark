@@ -123,8 +123,8 @@ This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkRelatedLocationWitho
 assert each is rewritten independently.
 This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkMultiple_RewritesEach`.
 
-**SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUri_KeepsMarkdownLink**: Render links to `http`, `https`, and `mailto` URIs;
-assert each stays a Markdown link.
+**SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUri_KeepsMarkdownLink**: Render links to `http`, `https`, `ftp`, and `mailto`
+URIs; assert each stays a Markdown link.
 This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUri_KeepsMarkdownLink`.
 
 **SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUriWithParentheses_EncodesDestination**: Render a web link whose URI
@@ -134,6 +134,11 @@ This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUriWithParen
 **SarifRun_ToMarkdown_EmbeddedLinkAfterBang_DoesNotBecomeImage**: Render `![logo](https://...)`; assert the `!` is
 escaped so the result is a link, not an image.
 This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkAfterBang_DoesNotBecomeImage`.
+
+**SarifRun_ToMarkdown_EmbeddedLinkAfterBackslashBang_DoesNotBecomeImage**: Render `\![logo](https://...)` and
+`\\![logo](https://...)`; assert the first is left with its single backslash (adding another would leave an even run and
+an image) and the second gains a third backslash.
+This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkAfterBackslashBang_DoesNotBecomeImage`.
 
 **SarifRun_ToMarkdown_EmbeddedLinkRelativeUri_ShowsTextAndCodeSpan**: Render links to a relative path and a fragment;
 assert each is the link text followed by the URI in a code span, not a link.
@@ -167,6 +172,12 @@ This scenario is tested by `SarifRun_ToMarkdown_StrayBrackets_AreEscaped`.
 **SarifRun_ToMarkdown_BackslashBeforeBracket_IsDoubled**: Render a message with a backslash directly before a literal
 bracket and a trailing backslash; assert only the backslash before the bracket is doubled.
 This scenario is tested by `SarifRun_ToMarkdown_BackslashBeforeBracket_IsDoubled`.
+
+**SarifRun_ToMarkdown_BackslashRunBeforeBracket_KeepsOddParity**: Render a message with two literal backslashes before
+a literal bracket, and a link to a related location whose file path ends in a backslash; assert the whole run is doubled
+so an odd number of backslashes precedes the escaped bracket, and that the trailing backslash before the closing
+parenthesis is doubled.
+This scenario is tested by `SarifRun_ToMarkdown_BackslashRunBeforeBracket_KeepsOddParity`.
 
 **SarifRun_ToMarkdown_MessageWithoutBrackets_IsUnchanged**: Render a message containing quotes, parentheses, a Windows
 path, `{0}`, and `*`; assert it is written unchanged.

@@ -104,4 +104,47 @@ public class SarifFindingTests
         Assert.Empty(first.RelatedLocations);
         Assert.Equal(first, second);
     }
+
+    /// <summary>
+    ///     Test that an empty related-location list supplied by the caller is normalized, so a finding built
+    ///     with a freshly allocated empty list equals one built without related locations.
+    /// </summary>
+    [Fact]
+    public void SarifFinding_Equality_EmptyRelatedLocationList_EqualsFindingWithoutRelatedLocations()
+    {
+        // Arrange
+        var withoutRelated = new SarifFinding("RULE001", "error", "Error message", "src/File.cs", 42);
+
+        // Act
+        var withEmptyList = new SarifFinding(
+            "RULE001", "error", "Error message", "src/File.cs", 42, new List<SarifFinding.RelatedLocation>());
+
+        // Assert
+        Assert.Equal(withoutRelated, withEmptyList);
+        Assert.Equal(withoutRelated.GetHashCode(), withEmptyList.GetHashCode());
+        Assert.Same(withoutRelated.RelatedLocations, withEmptyList.RelatedLocations);
+    }
+
+    /// <summary>
+    ///     Test that findings compare related locations by value: equal content in separate lists is equal
+    ///     (with equal hash codes) and different content is not.
+    /// </summary>
+    [Fact]
+    public void SarifFinding_Equality_RelatedLocations_ComparedByValue()
+    {
+        // Arrange
+        var first = new SarifFinding(
+            "R", "warning", "m", "a.cs", 1, new List<SarifFinding.RelatedLocation> { new(1, "b.cs", 2) });
+        var same = new SarifFinding(
+            "R", "warning", "m", "a.cs", 1, new List<SarifFinding.RelatedLocation> { new(1, "b.cs", 2) });
+        var differentLine = new SarifFinding(
+            "R", "warning", "m", "a.cs", 1, new List<SarifFinding.RelatedLocation> { new(1, "b.cs", 3) });
+        var none = new SarifFinding("R", "warning", "m", "a.cs", 1);
+
+        // Act & Assert
+        Assert.Equal(first, same);
+        Assert.Equal(first.GetHashCode(), same.GetHashCode());
+        Assert.NotEqual(first, differentLine);
+        Assert.NotEqual(first, none);
+    }
 }
