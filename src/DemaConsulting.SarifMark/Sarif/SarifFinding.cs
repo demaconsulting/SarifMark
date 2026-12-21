@@ -58,6 +58,22 @@ public record SarifFinding
     public int? StartLine { get; }
 
     /// <summary>
+    ///     Gets the related locations of the finding that carry a usable <c>id</c>, so that embedded
+    ///     message links of the form <c>[text](n)</c> can be resolved to the location they refer to.
+    ///     Empty when the SARIF result has no identifiable related locations.
+    /// </summary>
+    public IReadOnlyList<RelatedLocation> RelatedLocations { get; }
+
+    /// <summary>
+    ///     Represents one entry of a SARIF result's <c>relatedLocations</c> array, which is the target
+    ///     of an embedded message link whose destination is the entry's <c>id</c> (SARIF 2.1.0 §3.11.6).
+    /// </summary>
+    /// <param name="Id">The non-negative location identifier that embedded links refer to.</param>
+    /// <param name="Uri">The file URI of the related location, or null when it has none.</param>
+    /// <param name="StartLine">The starting line of the related location, or null when it has none.</param>
+    public sealed record RelatedLocation(int Id, string? Uri, int? StartLine);
+
+    /// <summary>
     ///     Internal constructor to enforce that instances are only created through the validated parsing pipeline.
     /// </summary>
     /// <remarks>
@@ -74,12 +90,23 @@ public record SarifFinding
     /// <param name="message">The message text.</param>
     /// <param name="uri">The file URI.</param>
     /// <param name="startLine">The starting line number.</param>
-    internal SarifFinding(string ruleId, string level, string message, string? uri, int? startLine)
+    /// <param name="relatedLocations">
+    ///     The related locations that embedded message links can refer to; null is treated as none.
+    ///     A shared empty list is used for none so that records without related locations still compare equal.
+    /// </param>
+    internal SarifFinding(
+        string ruleId,
+        string level,
+        string message,
+        string? uri,
+        int? startLine,
+        IReadOnlyList<RelatedLocation>? relatedLocations = null)
     {
         RuleId = ruleId;
         Level = level;
         Message = message;
         Uri = uri;
         StartLine = startLine;
+        RelatedLocations = relatedLocations ?? Array.Empty<RelatedLocation>();
     }
 }

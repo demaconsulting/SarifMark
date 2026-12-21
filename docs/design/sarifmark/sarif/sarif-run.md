@@ -43,7 +43,67 @@ excluded during parsing.
 `ToMarkdown` calls `AppendHeader` to emit the main heading and tool/file lines, then calls
 `AppendIssuesSection` to emit the issues sub-heading at `depth + 1` (capped at 6),
 the count summary from `FormatFoundText`, and one formatted line per result from
-`FormatLocation`. Each result line ends with a trailing two-space markdown hard line break.
+`FormatLocation` and `FormatMessage`. Each result line ends with a trailing two-space markdown
+hard line break.
+
+**FormatMessage**: Renders a finding's message as Markdown that cannot contain a broken link.
+
+- *Parameters*: `SarifFinding finding` — the finding whose `Message` and `RelatedLocations` are used
+- *Returns*: `string` — the Markdown-safe message text
+
+SARIF 2.1.0 §3.11.6 lets message text embed links written `[text](destination)`, where the
+destination is a non-negative integer naming a related location of the result, or a URI.
+Writing the message verbatim would leave an integer destination as a Markdown link to a
+target that does not exist, which renderers show as a dead link and strict link checkers (for
+example PrintMark `--strict`, PM0006) reject. `FormatMessage` scans the message once and
+handles each construct as follows:
+
+- `[text](n)` where `n` names a related location with a file: `text (location)`, where `location` is
+  `FormatLocation` of that related location, for example `text (src/A.cs(142))`; plain text, never a link.
+- `[text](n)` where `n` names no usable related location (unknown id, no file, or too large for an integer):
+  `text` only.
+- `[](n)` with a matching location: `location` only.
+- `[text](URI)` with an absolute `http`, `https`, `ftp` or `mailto` URI without whitespace: a real Markdown link
+  `[text](URI)`, with `(`, `)`, `<`, `>`, `[`, `]`, `\` and `"` in the URI percent-encoded so it cannot end or
+  corrupt the link.
+- `[text](URI)` with any other URI (relative, fragment-only, `sarif:`, or a scheme such as `javascript:`):
+  `text (`, the URI in a code span, then `)`, for example ``text (`docs/notes.md`)``.
+- `[text]()`: `text` only.
+- `\[` or `\]` anywhere: a literal bracket, never part of a link.
+- Any other `[` or `]`: a literal bracket.
+
+*Why a relative URI is not a link.* A relative URI is resolved against the base of whatever
+document later contains the report, not against the analyzed repository, so the link would
+almost always point at a missing target — exactly the defect being fixed. Dropping the URI
+would lose information the producer supplied; the URI in a code span keeps it, is visibly
+inert, and cannot be mistaken for a working link. The same rendering is used for absolute
+URIs with a scheme that must not become clickable (for example `javascript:` or `data:`),
+because SARIF messages come from tools whose output is not trusted (SARIF 2.1.0 §3.11.4.2).
+A `!` directly before a kept absolute link is escaped so the link cannot become an image that
+a renderer would fetch.
+
+*Markdown escaping.* The repository previously wrote message text verbatim and had no
+escaping. The only Markdown construct in message text that can produce a broken link is a
+square bracket, so all text outside a kept link has `[` and `]` written as `\[` and `\]`. This
+renders as the same text but cannot form a link or reference, whether the bracket came from a
+SARIF `\[` escape or was written bare (for example `array[i]`). A backslash is doubled only where
+it would otherwise cancel a bracket escape (directly before a bracket, or at the end of text
+that precedes a link) and in link text decoded from SARIF escapes; all other characters,
+including other backslashes, `*`, `_`, `<` and `{0}`, are written exactly as before. Text
+containing no square brackets is therefore byte-for-byte unchanged. Raw HTML and
+other Markdown syntax are not modified: SARIF producers must not emit them (§3.11.4.2) and they
+cannot produce the numeric-target defect.
+
+*Parsing rules.* Within link text, `\\`, `\[` and `\]` are escapes (§3.11.6) and an unescaped
+`[` disqualifies the link, so the bracket is treated as literal and scanning resumes after it
+(an inner link is then still found). Outside link text only `\[` and `\]` are escapes; a lone
+backslash is a literal backslash, as §3.11.6 permits. The destination ends at the parenthesis
+that balances its opening one, so URIs containing balanced parentheses are accepted. A `[`
+that does not begin a well-formed link is literal text.
+
+Related locations are searched by `id` as parsed by `SarifResults`; links to `id` values in a
+result's own `locations` array, or to other parts of the SARIF log, are not resolved and are
+reduced to their text like any unknown id.
 
 **FormatLocation**: Formats the location prefix for a single finding line.
 

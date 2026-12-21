@@ -300,3 +300,18 @@ sections:
                   - SarifResults_Exclude_MultiRun_FiltersEachRunIndependently
                   - SarifResults_Exclude_PreservesRunMetadata
                   - SarifResults_Exclude_DifferentCase_StillMatches
+
+              - id: SarifMark-SarifResults-ParseRelatedLocations
+                title: >-
+                  The SarifResults unit shall collect the related locations of each result
+                  that have a non-negative integer id, skipping entries without an id,
+                  with a negative id, or repeating an earlier id.
+                justification: >-
+                  Embedded message links name a related location by its integer id, and
+                  SARIF 2.1.0 section 3.11.6 forbids negative ids; entries that cannot be
+                  named by a link are not useful, and keeping the first of a repeated id
+                  resolves a malformed file deterministically.
+                tags: [internal]
+                tests:
+                  - SarifResults_Read_RelatedLocations_KeepsIdentifiableEntries
+                  - SarifResults_Read_NoRelatedLocations_RelatedLocationsEmpty

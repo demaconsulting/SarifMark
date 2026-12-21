@@ -275,8 +275,57 @@ public record SarifResults
 
         var message = ParseMessage(resultElement);
         var (uri, startLine) = ParseLocation(resultElement);
+        var relatedLocations = ParseRelatedLocations(resultElement);
 
-        return new SarifFinding(ruleId, level, message, uri, startLine);
+        return new SarifFinding(ruleId, level, message, uri, startLine, relatedLocations);
+    }
+
+    /// <summary>
+    ///     Parses the <c>relatedLocations</c> array of a result element, keeping the entries that embedded
+    ///     message links can refer to.
+    /// </summary>
+    /// <remarks>
+    ///     Only entries with a non-negative integer <c>id</c> are kept (SARIF 2.1.0 §3.11.6 forbids negative
+    ///     link targets, and an entry without an <c>id</c> cannot be the target of a link). When several
+    ///     entries share an <c>id</c> the first one wins, so a malformed file still resolves deterministically.
+    /// </remarks>
+    /// <param name="resultElement">The result JSON element.</param>
+    /// <returns>The identifiable related locations in file order; empty when there are none.</returns>
+    private static List<SarifFinding.RelatedLocation> ParseRelatedLocations(JsonElement resultElement)
+    {
+        var related = new List<SarifFinding.RelatedLocation>();
+
+        if (!resultElement.TryGetProperty("relatedLocations", out var relatedElement) ||
+            relatedElement.ValueKind != JsonValueKind.Array)
+        {
+            return related;
+        }
+
+        foreach (var locationElement in relatedElement.EnumerateArray())
+        {
+            // An entry that is not an object, or that has no usable id, can never be a link target
+            if (locationElement.ValueKind != JsonValueKind.Object ||
+                !locationElement.TryGetProperty("id", out var idElement) ||
+                !idElement.TryGetInt32(out var id) ||
+                id < 0 ||
+                related.Any(r => r.Id == id))
+            {
+                continue;
+            }
+
+            // Reuse the result-location parsing so related locations are described exactly like locations
+            string? uri = null;
+            int? startLine = null;
+            if (locationElement.TryGetProperty("physicalLocation", out var physicalLocationElement))
+            {
+                uri = ParseUri(physicalLocationElement);
+                startLine = ParseStartLine(physicalLocationElement);
+            }
+
+            related.Add(new SarifFinding.RelatedLocation(id, uri, startLine));
+        }
+
+        return related;
     }
 
     /// <summary>

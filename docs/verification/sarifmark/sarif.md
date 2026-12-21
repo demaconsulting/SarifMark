@@ -73,3 +73,10 @@ This scenario is tested by `Sarif_GenerateReport_CustomHeading_UsesCustomHeading
 `--exclude` glob-filtering behavior is verified at the `SarifResults` unit level (see *SarifResults Verification
 Design*) and end-to-end at the `Program` unit level (see *Program Verification Design*), rather than as an
 additional `SarifTests.cs` scenario here.
+
+**Sarif_GenerateReport_EmbeddedLinks_ResolvesRelatedLocations**: Read `embedded-links.sarif`, a CodeQL-style file
+containing the `cs/linq/missed-where` message from issue 194, and call `ToMarkdown(1)`; assert the report line shows
+the link text followed by the related location in `file(line)` form, that a web link is kept, a relative URI is shown
+as a code span, an unmatched id is reduced to its text, escaped brackets are literal, and no `](1)` or `](7)` remains.
+The exact rendering rules are verified at the unit level (see *SarifRun Verification Design*).
+This scenario is tested by `Sarif_GenerateReport_EmbeddedLinks_ResolvesRelatedLocations`.

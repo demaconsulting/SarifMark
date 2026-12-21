@@ -199,6 +199,23 @@ Generated markdown reports include the following sections for each run in the SA
 - **Summary**: A total count of issues found.
 - **Issue Details**: For each finding — file location, line number, severity, rule ID, and message.
 
+### Links in Messages
+
+SARIF messages can embed links written `[text](target)`. The target is either the `id` of one of the result's
+`relatedLocations` or a URI. SarifMark rewrites them so the report never contains a link to a target that does not
+exist (a link checker such as PrintMark `--strict` would reject it):
+
+- `[text](1)` when `relatedLocations` has `id` 1 becomes `text (src/File.cs(142))`: the location, in the same format
+  as the finding's own location.
+- `[text](1)` when there is no such related location becomes `text`.
+- `[text](https://example.com/page)` (also `http`, `ftp`, `mailto`) stays a real link.
+- `[text](docs/page.md)` or any other URI becomes ``text (`docs/page.md`)``: the URI is shown as code, not a link.
+- `\[` or `\]` is a literal bracket.
+
+Square brackets in message text are written with a backslash (`\[`, `\]`) in the Markdown, which displays them
+unchanged but stops them from being read as links. A relative URI is not turned into a link because it would point
+into whatever document the report is later included in, where its target does not exist.
+
 ## Exit Codes
 
 | Code | Meaning |

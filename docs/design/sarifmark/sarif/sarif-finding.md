@@ -26,6 +26,15 @@ contains no location data. Sourced from the first element of the result's `locat
 contains no physical location data. `Uri` and `StartLine` are both nullable because the
 SARIF specification does not require location data for every result.
 
+**RelatedLocations**: `IReadOnlyList<SarifFinding.RelatedLocation>` — The entries of the
+result's `relatedLocations` array that can be the target of an embedded message link, in file
+order. Each `RelatedLocation` is an immutable nested record of `Id` (`int`, non-negative),
+`Uri` (`string?`) and `StartLine` (`int?`), taken from the entry's `id` and physical location.
+Empty when the result has none; a shared empty list is used so that findings without related
+locations remain equal under record equality. Embedded links of the form `[text](n)` in `Message`
+(SARIF 2.1.0 §3.11.6) refer to the entry whose `Id` is `n`; `SarifRun` resolves them when the
+report is written. `Message` itself always holds the text exactly as it appears in the SARIF file.
+
 #### Key Methods
 
 N/A - `SarifFinding` is a record class with no public instance methods beyond the

@@ -69,4 +69,39 @@ public class SarifFindingTests
         // Assert
         Assert.Null(result.StartLine);
     }
+
+    /// <summary>
+    ///     Test that the related locations provided to the constructor are stored.
+    /// </summary>
+    [Fact]
+    public void SarifFinding_Constructor_RelatedLocationsProvided_StoresRelatedLocations()
+    {
+        // Arrange
+        var related = new List<SarifFinding.RelatedLocation> { new(1, "src/Other.cs", 142) };
+
+        // Act
+        var result = new SarifFinding("RULE001", "error", "Error message", "src/File.cs", 42, related);
+
+        // Assert
+        var stored = Assert.Single(result.RelatedLocations);
+        Assert.Equal(1, stored.Id);
+        Assert.Equal("src/Other.cs", stored.Uri);
+        Assert.Equal(142, stored.StartLine);
+    }
+
+    /// <summary>
+    ///     Test that the related locations are empty when none are provided, and that such findings
+    ///     still compare equal.
+    /// </summary>
+    [Fact]
+    public void SarifFinding_Constructor_NoRelatedLocations_RelatedLocationsEmpty()
+    {
+        // Arrange & Act
+        var first = new SarifFinding("RULE001", "error", "Error message", "src/File.cs", 42);
+        var second = new SarifFinding("RULE001", "error", "Error message", "src/File.cs", 42);
+
+        // Assert
+        Assert.Empty(first.RelatedLocations);
+        Assert.Equal(first, second);
+    }
 }

@@ -44,7 +44,8 @@ For each run:
   A missing value reads as `Unknown`.
 - Files: The number of entries of `artifacts`.
 - Findings: For each result, `ruleId`, `level` (default `warning`), `message.text`, and the `uri` and `startLine` of
-  the first location.
+  the first location. The `id`, `uri`, and `startLine` of each entry of `relatedLocations` are also read, to resolve
+  links embedded in the message ([[reports]]).
 
 A file with several runs, for example from several analyzers, is reported run by run.
 

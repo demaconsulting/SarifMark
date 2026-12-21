@@ -525,6 +525,51 @@ public class IntegrationTests
     }
 
     /// <summary>
+    ///     Test that embedded message links are rewritten in the report written by the compiled binary:
+    ///     an integer target is resolved to its related location, so no numeric Markdown link remains.
+    /// </summary>
+    [Fact]
+    public void SarifMark_EmbeddedLinks_ResolvedToRelatedLocationInReport()
+    {
+        // Arrange
+        var sarifFile = PathHelpers.SafePathCombine(_testDataPath, "embedded-links.sarif");
+        Assert.True(File.Exists(sarifFile), $"Test SARIF file not found at {sarifFile}");
+
+        var reportFile = PathHelpers.SafePathCombine(Path.GetTempPath(), $"test-embedded-links-report-{Guid.NewGuid()}.md");
+
+        try
+        {
+            // Act
+            var exitCode = Runner.Run(
+                out _,
+                "dotnet",
+                _dllPath,
+                "--sarif", sarifFile,
+                "--report", reportFile);
+
+            // Assert
+            Assert.Equal(0, exitCode);
+            Assert.True(File.Exists(reportFile), "Report file was not created");
+
+            var reportContent = File.ReadAllText(reportFile);
+            Assert.Contains(
+                "[cs/linq/missed-where] This foreach loop implicitly filters its target sequence " +
+                "(test/Project.Tests/Utilities/UtilitiesSubsystemTests.cs(142)) - " +
+                "consider filtering the sequence explicitly using '.Where(...)'.",
+                reportContent);
+            Assert.DoesNotContain("](1)", reportContent);
+        }
+        finally
+        {
+            // Clean up the temporary report file
+            if (File.Exists(reportFile))
+            {
+                File.Delete(reportFile);
+            }
+        }
+    }
+
+    /// <summary>
     ///     Test that a SARIF file with no issues generates a valid report.
     /// </summary>
     [Fact]

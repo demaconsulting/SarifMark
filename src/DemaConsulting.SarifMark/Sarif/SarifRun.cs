@@ -136,7 +136,7 @@ public record SarifRun
             foreach (var result in Results)
             {
                 var locationInfo = FormatLocation(result.Uri, result.StartLine);
-                sb.AppendLine($"{locationInfo}: {result.Level} [{result.RuleId}] {result.Message}  ");
+                sb.AppendLine($"{locationInfo}: {result.Level} [{result.RuleId}] {FormatMessage(result)}  ");
             }
 
             sb.AppendLine();
@@ -173,5 +173,314 @@ public record SarifRun
         }
 
         return startLine.HasValue ? $"{uri}({startLine})" : uri;
+    }
+
+    /// <summary>
+    ///     Renders a finding's message as Markdown that can never contain a broken link.
+    /// </summary>
+    /// <remarks>
+    ///     SARIF 2.1.0 §3.11.6 lets a message embed links written <c>[text](destination)</c>, where the
+    ///     destination is either a non-negative integer naming a related location of the result or a URI.
+    ///     Copying the message verbatim would leave an integer destination as a Markdown link to a target
+    ///     that does not exist. Each embedded link is therefore rewritten: an integer that names a related
+    ///     location becomes the link text followed by that location in the report's own location format
+    ///     (plain text); an integer that names nothing keeps only the link text; an absolute
+    ///     <c>http</c>, <c>https</c>, <c>ftp</c> or <c>mailto</c> URI stays a real Markdown link; any other
+    ///     URI (relative, or a scheme such as <c>javascript:</c> that must not become clickable) becomes the
+    ///     link text followed by the URI in a code span. All remaining text has its square brackets escaped
+    ///     so that stray brackets cannot form links or references, and the SARIF escapes <c>\[</c> and
+    ///     <c>\]</c> are decoded to literal brackets (which are then Markdown-escaped like any other).
+    /// </remarks>
+    /// <param name="finding">The finding whose message is rendered.</param>
+    /// <returns>The Markdown-safe message text.</returns>
+    private static string FormatMessage(SarifFinding finding)
+    {
+        var message = finding.Message;
+        var sb = new StringBuilder(message.Length);
+        var pending = new StringBuilder();
+        var i = 0;
+
+        while (i < message.Length)
+        {
+            // A backslash escape marks a literal bracket, so it can never start or end a link
+            if (message[i] == '\\' && i + 1 < message.Length && message[i + 1] is '[' or ']')
+            {
+                pending.Append(message[i + 1]);
+                i += 2;
+                continue;
+            }
+
+            // A well-formed embedded link is rewritten; anything else starting with '[' is literal text
+            if (message[i] == '[' && TryParseEmbeddedLink(message, i, out var text, out var destination, out var end))
+            {
+                AppendEscaped(sb, pending.ToString(), escapeAllBackslashes: false, followedByLink: true);
+                pending.Clear();
+                AppendEmbeddedLink(sb, text, destination, finding);
+                i = end;
+                continue;
+            }
+
+            pending.Append(message[i]);
+            i++;
+        }
+
+        AppendEscaped(sb, pending.ToString(), escapeAllBackslashes: false, followedByLink: false);
+        return sb.ToString();
+    }
+
+    /// <summary>
+    ///     Tries to parse an embedded link <c>[text](destination)</c> that starts at the given index.
+    /// </summary>
+    /// <remarks>
+    ///     Within the link text <c>\\</c>, <c>\[</c> and <c>\]</c> are escapes and an unescaped <c>[</c>
+    ///     disqualifies the link (SARIF requires it to be escaped). The destination ends at the parenthesis
+    ///     that balances the opening one, so URIs containing balanced parentheses are accepted.
+    /// </remarks>
+    /// <param name="message">The raw message text.</param>
+    /// <param name="start">The index of the opening <c>[</c>.</param>
+    /// <param name="text">The decoded link text when a link is found.</param>
+    /// <param name="destination">The trimmed link destination when a link is found.</param>
+    /// <param name="end">The index just after the closing <c>)</c> when a link is found.</param>
+    /// <returns><see langword="true"/> when a well-formed link starts at <paramref name="start"/>.</returns>
+    private static bool TryParseEmbeddedLink(
+        string message,
+        int start,
+        out string text,
+        out string destination,
+        out int end)
+    {
+        text = string.Empty;
+        destination = string.Empty;
+        end = start;
+
+        // Read the link text up to the first unescaped closing bracket
+        var linkText = new StringBuilder();
+        var i = start + 1;
+        while (i < message.Length && message[i] != ']')
+        {
+            if (message[i] == '\\' && i + 1 < message.Length && message[i + 1] is '\\' or '[' or ']')
+            {
+                linkText.Append(message[i + 1]);
+                i += 2;
+            }
+            else if (message[i] == '[')
+            {
+                return false;
+            }
+            else
+            {
+                linkText.Append(message[i]);
+                i++;
+            }
+        }
+
+        // The closing bracket must be followed immediately by the opening parenthesis of the destination
+        if (i + 1 >= message.Length || message[i + 1] != '(')
+        {
+            return false;
+        }
+
+        // Read the destination up to the parenthesis that balances the opening one
+        var destinationStart = i + 2;
+        var depth = 1;
+        i = destinationStart;
+        while (i < message.Length)
+        {
+            if (message[i] == '(')
+            {
+                depth++;
+            }
+            else if (message[i] == ')' && --depth == 0)
+            {
+                break;
+            }
+
+            i++;
+        }
+
+        if (i >= message.Length)
+        {
+            return false;
+        }
+
+        text = linkText.ToString();
+        destination = message[destinationStart..i].Trim();
+        end = i + 1;
+        return true;
+    }
+
+    /// <summary>
+    ///     Appends the Markdown rendering of one embedded link.
+    /// </summary>
+    /// <param name="sb">The StringBuilder to append to.</param>
+    /// <param name="text">The decoded link text.</param>
+    /// <param name="destination">The link destination: a related-location id or a URI.</param>
+    /// <param name="finding">The finding whose related locations resolve integer destinations.</param>
+    private static void AppendEmbeddedLink(StringBuilder sb, string text, string destination, SarifFinding finding)
+    {
+        // Integer destination: resolve against the related locations; never emit it as a link target
+        if (destination.Length > 0 && destination.All(char.IsAsciiDigit))
+        {
+            var related = int.TryParse(destination, out var id)
+                ? finding.RelatedLocations.FirstOrDefault(r => r.Id == id && !string.IsNullOrWhiteSpace(r.Uri))
+                : null;
+            AppendTextWithDetail(sb, text, related == null ? null : EscapeText(FormatLocation(related.Uri, related.StartLine)));
+            return;
+        }
+
+        // An empty destination links nowhere, so only the text remains
+        if (destination.Length == 0)
+        {
+            AppendTextWithDetail(sb, text, null);
+            return;
+        }
+
+        // Absolute web-style URI: keep a real link, with the destination made safe for Markdown
+        if (IsLinkableUri(destination))
+        {
+            // A preceding '!' would turn the link into an image, which fetches the target when rendered
+            if (sb.Length > 0 && sb[^1] == '!')
+            {
+                sb.Insert(sb.Length - 1, '\\');
+            }
+
+            var linkText = text.Length > 0 ? text : destination;
+            sb.Append('[');
+            AppendEscaped(sb, linkText, escapeAllBackslashes: true, followedByLink: false);
+            sb.Append("](").Append(EncodeDestination(destination)).Append(')');
+            return;
+        }
+
+        // Relative or non-web URI: show it as inert code next to the text rather than as a link
+        AppendTextWithDetail(sb, text, CodeSpan(destination));
+    }
+
+    /// <summary>
+    ///     Appends link text followed by an optional detail in parentheses.
+    /// </summary>
+    /// <param name="sb">The StringBuilder to append to.</param>
+    /// <param name="text">The decoded link text.</param>
+    /// <param name="detail">The already Markdown-safe detail, or null when there is none.</param>
+    private static void AppendTextWithDetail(StringBuilder sb, string text, string? detail)
+    {
+        AppendEscaped(sb, text, escapeAllBackslashes: true, followedByLink: false);
+
+        if (detail == null)
+        {
+            return;
+        }
+
+        // Avoid a leading space and empty parentheses when the link has no text
+        sb.Append(text.Length > 0 ? $" ({detail})" : detail);
+    }
+
+    /// <summary>
+    ///     Determines whether a URI may be rendered as a clickable Markdown link.
+    /// </summary>
+    /// <param name="destination">The link destination.</param>
+    /// <returns>
+    ///     <see langword="true"/> for an absolute <c>http</c>, <c>https</c>, <c>ftp</c> or <c>mailto</c> URI
+    ///     without whitespace or control characters; otherwise <see langword="false"/>.
+    /// </returns>
+    private static bool IsLinkableUri(string destination)
+    {
+        return !destination.Any(c => char.IsWhiteSpace(c) || char.IsControl(c)) &&
+               Uri.TryCreate(destination, UriKind.Absolute, out var uri) &&
+               uri.Scheme is "http" or "https" or "ftp" or "mailto";
+    }
+
+    /// <summary>
+    ///     Percent-encodes the characters that would end or corrupt an inline Markdown link destination.
+    /// </summary>
+    /// <param name="destination">The link destination.</param>
+    /// <returns>The destination safe to place between the parentheses of a Markdown link.</returns>
+    private static string EncodeDestination(string destination)
+    {
+        var sb = new StringBuilder(destination.Length);
+        foreach (var c in destination)
+        {
+            if (c is '(' or ')' or '<' or '>' or '[' or ']' or '\\' or '"')
+            {
+                sb.Append('%').Append(((int)c).ToString("X2"));
+            }
+            else
+            {
+                sb.Append(c);
+            }
+        }
+
+        return sb.ToString();
+    }
+
+    /// <summary>
+    ///     Formats text as a Markdown code span, using a fence longer than any backtick run in the text.
+    /// </summary>
+    /// <param name="text">The text to show literally.</param>
+    /// <returns>The code span; line breaks in the text are replaced by spaces.</returns>
+    private static string CodeSpan(string text)
+    {
+        text = text.Replace("\r", " ").Replace("\n", " ");
+
+        // Find the longest backtick run so that the fence cannot be closed early
+        var longest = 0;
+        var run = 0;
+        foreach (var c in text)
+        {
+            run = c == '`' ? run + 1 : 0;
+            longest = Math.Max(longest, run);
+        }
+
+        var fence = new string('`', longest + 1);
+        var padding = text.StartsWith('`') || text.EndsWith('`') ? " " : string.Empty;
+        return $"{fence}{padding}{text}{padding}{fence}";
+    }
+
+    /// <summary>
+    ///     Escapes text for Markdown so that its square brackets can never form a link or reference.
+    /// </summary>
+    /// <param name="text">The text to escape.</param>
+    /// <returns>The escaped text.</returns>
+    private static string EscapeText(string text)
+    {
+        var sb = new StringBuilder(text.Length);
+        AppendEscaped(sb, text, escapeAllBackslashes: false, followedByLink: false);
+        return sb.ToString();
+    }
+
+    /// <summary>
+    ///     Appends text with its square brackets escaped as <c>\[</c> and <c>\]</c>.
+    /// </summary>
+    /// <remarks>
+    ///     A backslash is doubled only when it would otherwise escape something that was not meant to be
+    ///     escaped: one directly before a bracket (so the bracket escape is not consumed), or one at the
+    ///     end of the text when the text is followed by a link bracket. Other backslashes are written
+    ///     verbatim, as SarifMark has always done for message text, unless the text has been decoded from
+    ///     SARIF link-text escapes, in which case every backslash is doubled.
+    /// </remarks>
+    /// <param name="sb">The StringBuilder to append to.</param>
+    /// <param name="text">The decoded text.</param>
+    /// <param name="escapeAllBackslashes">True to double every backslash.</param>
+    /// <param name="followedByLink">True when the next output character is a link bracket or closing bracket.</param>
+    private static void AppendEscaped(StringBuilder sb, string text, bool escapeAllBackslashes, bool followedByLink)
+    {
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (c is '[' or ']')
+            {
+                sb.Append('\\').Append(c);
+            }
+            else if (c == '\\' &&
+                     (escapeAllBackslashes ||
+                      (i + 1 < text.Length && text[i + 1] is '[' or ']') ||
+                      (i == text.Length - 1 && followedByLink)))
+            {
+                sb.Append("\\\\");
+            }
+            else
+            {
+                sb.Append(c);
+            }
+        }
     }
 }

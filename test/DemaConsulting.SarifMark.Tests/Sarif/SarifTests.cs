@@ -234,4 +234,37 @@ public class SarifTests
         // Assert
         Assert.Equal(2, results.Runs.Count);
     }
+
+    /// <summary>
+    ///     Test that a CodeQL-style SARIF file with embedded message links produces a report in which
+    ///     integer link targets are resolved against the related locations and no numeric Markdown link
+    ///     is emitted, while web links are kept.
+    /// </summary>
+    [Fact]
+    public void Sarif_GenerateReport_EmbeddedLinks_ResolvesRelatedLocations()
+    {
+        // Arrange
+        var sarifFile = Path.Combine(_testDataPath, "embedded-links.sarif");
+        Assert.True(File.Exists(sarifFile), $"Test SARIF file not found at {sarifFile}");
+
+        // Act
+        var results = SarifResults.Read(sarifFile);
+        var reportContent = results.ToMarkdown(1);
+
+        // Assert: the cs/linq/missed-where finding names the related location instead of linking to "1"
+        Assert.Contains(
+            "test/Project.Tests/Utilities/UtilitiesSubsystemTests.cs(140): warning [cs/linq/missed-where] " +
+            "This foreach loop implicitly filters its target sequence " +
+            "(test/Project.Tests/Utilities/UtilitiesSubsystemTests.cs(142)) - " +
+            "consider filtering the sequence explicitly using '.Where(...)'.  ",
+            reportContent);
+
+        // Assert: web link kept, relative URI inert, unmatched id reduced to text, escaped brackets literal
+        Assert.Contains(
+            "src/Project/Program.cs(12): note [cs/other] See [the guide](https://example.com/guide) and " +
+            "notes (`docs/notes.md`) but nowhere or \\[0\\] literally.  ",
+            reportContent);
+        Assert.DoesNotContain("](1)", reportContent);
+        Assert.DoesNotContain("](7)", reportContent);
+    }
 }

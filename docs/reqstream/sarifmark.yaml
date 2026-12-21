@@ -444,3 +444,19 @@ sections:
           - SarifMark-SarifResults-ToMarkdown
         tests:
           - SarifMark_ValidSarif_NoIssues_GeneratesReport
+
+      - id: SarifMark-Report-EmbeddedLinks
+        title: >-
+          The tool shall render links embedded in SARIF messages so that the generated
+          report contains no Markdown link to a nonexistent target.
+        justification: >-
+          Reports are routinely included in larger documents that are checked with
+          strict link validation (for example PrintMark --strict, PM0006). Copying an
+          embedded link such as [text](1) verbatim would fail that check and would
+          lose the location it refers to, so the tool resolves it when generating
+          the report.
+        tags: [system]
+        children:
+          - SarifMark-Sarif-EmbeddedLinks
+        tests:
+          - SarifMark_EmbeddedLinks_ResolvedToRelatedLocationInReport

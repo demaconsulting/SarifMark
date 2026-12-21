@@ -93,3 +93,81 @@ This scenario is tested by `SarifRun_ToMarkdown_CustomHeading_UsesProvidedHeadin
 URI but no start-line number; assert the output contains only the URI without a line number suffix, confirming that
 partial location information is gracefully rendered.
 This scenario is tested by `SarifRun_ToMarkdown_ResultWithUriNoLine_ShowsUriOnly`.
+
+Message rendering is verified through `ToMarkdown` using the test helper `RenderMessage`, which builds a one-finding
+run, calls `ToMarkdown(1)`, and returns only the message part of the result line. Each scenario below asserts the
+exact rendered message.
+
+**SarifRun_ToMarkdown_EmbeddedLinkMatchingRelatedLocation_ShowsTextAndLocation**: Render the CodeQL
+`cs/linq/missed-where` message `...[implicitly filters its target sequence](1) - ...` with related location id 1 at
+line 142; assert the link text is followed by the location in `file(line)` form in parentheses, and no `](` remains.
+This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkMatchingRelatedLocation_ShowsTextAndLocation`.
+
+**SarifRun_ToMarkdown_EmbeddedLinkRelatedLocationWithoutLine_ShowsFileOnly**: Render a link to a related location
+with a file but no line; assert only the file is shown, like a result location without a line.
+This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkRelatedLocationWithoutLine_ShowsFileOnly`.
+
+**SarifRun_ToMarkdown_EmbeddedLinkEmptyText_ShowsLocationOnly**: Render `[](0)` with a matching location; assert only
+the location is shown, without empty parentheses.
+This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkEmptyText_ShowsLocationOnly`.
+
+**SarifRun_ToMarkdown_EmbeddedLinkNoMatchingRelatedLocation_KeepsOnlyText**: Render links whose integer targets match
+no related location, including one too large for an `int`; assert only the link text remains.
+This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkNoMatchingRelatedLocation_KeepsOnlyText`.
+
+**SarifRun_ToMarkdown_EmbeddedLinkRelatedLocationWithoutUri_KeepsOnlyText**: Render a link whose related location has
+no file; assert only the link text remains.
+This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkRelatedLocationWithoutUri_KeepsOnlyText`.
+
+**SarifRun_ToMarkdown_EmbeddedLinkMultiple_RewritesEach**: Render a message with two resolved links and one web link;
+assert each is rewritten independently.
+This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkMultiple_RewritesEach`.
+
+**SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUri_KeepsMarkdownLink**: Render links to `http`, `https`, and `mailto` URIs;
+assert each stays a Markdown link.
+This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUri_KeepsMarkdownLink`.
+
+**SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUriWithParentheses_EncodesDestination**: Render a web link whose URI
+contains balanced parentheses; assert the parentheses are percent-encoded in the link destination.
+This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUriWithParentheses_EncodesDestination`.
+
+**SarifRun_ToMarkdown_EmbeddedLinkAfterBang_DoesNotBecomeImage**: Render `![logo](https://...)`; assert the `!` is
+escaped so the result is a link, not an image.
+This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkAfterBang_DoesNotBecomeImage`.
+
+**SarifRun_ToMarkdown_EmbeddedLinkRelativeUri_ShowsTextAndCodeSpan**: Render links to a relative path and a fragment;
+assert each is the link text followed by the URI in a code span, not a link.
+This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkRelativeUri_ShowsTextAndCodeSpan`.
+
+**SarifRun_ToMarkdown_EmbeddedLinkUnsafeScheme_ShowsTextAndCodeSpan**: Render a `javascript:` link; assert it is
+shown inertly as text plus a code span.
+This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkUnsafeScheme_ShowsTextAndCodeSpan`.
+
+**SarifRun_ToMarkdown_EmbeddedLinkRelativeUriWithBacktick_UsesLongerFence**: Render a link whose URI contains a
+backtick; assert the code span uses a longer fence.
+This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkRelativeUriWithBacktick_UsesLongerFence`.
+
+**SarifRun_ToMarkdown_EmbeddedLinkEmptyDestination_KeepsOnlyText**: Render `[nothing]()`; assert only the link text
+remains.
+This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkEmptyDestination_KeepsOnlyText`.
+
+**SarifRun_ToMarkdown_EscapedBrackets_AreLiteralAndNotALink**: Render a message with `\[0\]` and `\[x\](1)`; assert
+the brackets are literal (written as Markdown-escaped brackets), no location is substituted, and no link is formed.
+This scenario is tested by `SarifRun_ToMarkdown_EscapedBrackets_AreLiteralAndNotALink`.
+
+**SarifRun_ToMarkdown_EscapedBracketsInLinkText_AreDecodedThenEscaped**: Render the SARIF 2.1.0 §3.11.6 example
+`[para\[0\]\\spans\[2\]](1)`; assert the link text is decoded to `para[0]\spans[2]` and re-escaped for Markdown.
+This scenario is tested by `SarifRun_ToMarkdown_EscapedBracketsInLinkText_AreDecodedThenEscaped`.
+
+**SarifRun_ToMarkdown_StrayBrackets_AreEscaped**: Render bare brackets (`array[i]`, `[a][b]`, an unclosed `[`, and a
+nested `[` that disqualifies the outer link while the inner link is still rewritten); assert every bracket that is not
+part of a rewritten link is escaped.
+This scenario is tested by `SarifRun_ToMarkdown_StrayBrackets_AreEscaped`.
+
+**SarifRun_ToMarkdown_BackslashBeforeBracket_IsDoubled**: Render a message with a backslash directly before a literal
+bracket and a trailing backslash; assert only the backslash before the bracket is doubled.
+This scenario is tested by `SarifRun_ToMarkdown_BackslashBeforeBracket_IsDoubled`.
+
+**SarifRun_ToMarkdown_MessageWithoutBrackets_IsUnchanged**: Render a message containing quotes, parentheses, a Windows
+path, `{0}`, and `*`; assert it is written unchanged.
+This scenario is tested by `SarifRun_ToMarkdown_MessageWithoutBrackets_IsUnchanged`.

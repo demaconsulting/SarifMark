@@ -60,5 +60,16 @@ For each run the report has:
 - One line per finding, `FILE(LINE): LEVEL [RULE] MESSAGE`, with the file alone when there is no line, and
   `(no location)` when the finding has no location.
 
+## Links in messages
+
+A SARIF message can embed links written `[text](target)`. The report never contains a link to a missing target:
+
+- A target that is the `id` of one of the finding's `relatedLocations` becomes the text followed by that location in
+  the same `FILE(LINE)` form, in parentheses. A target that matches no related location leaves only the text.
+- An absolute `http`, `https`, `ftp`, or `mailto` URI stays a Markdown link.
+- Any other URI, such as a relative path, becomes the text followed by the URI in code formatting, not a link.
+- `\[` and `\]` in a message are literal brackets. The report writes every bracket of message text with a backslash,
+  which displays it unchanged but keeps it from being read as a link.
+
 The report is meant to be read, for example in build notes or a pull request. For processing in code, read the SARIF
 file itself.

@@ -145,3 +145,21 @@ sections:
             tests:
               - Program_Main_ExcludeFlag_FiltersMatchingFindingsFromReport
               - Program_Main_ExcludeAndEnforce_ExcludedFindingsDoNotTriggerEnforcement
+
+          - id: SarifMark-Sarif-EmbeddedLinks
+            title: >-
+              The tool shall render links embedded in SARIF message text without
+              producing Markdown links to nonexistent targets.
+            justification: >-
+              SARIF messages may embed links whose target is a related-location id
+              or a URI (SARIF 2.1.0 section 3.11.6). Resolving them when the report
+              is generated keeps the information they carry while ensuring the report
+              passes strict link checking.
+            tags: [public]
+            children:
+              - SarifMark-SarifRun-EmbeddedLinks
+              - SarifMark-SarifRun-MessageEscaping
+              - SarifMark-SarifFinding-RelatedLocations
+              - SarifMark-SarifResults-ParseRelatedLocations
+            tests:
+              - Sarif_GenerateReport_EmbeddedLinks_ResolvesRelatedLocations

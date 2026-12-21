@@ -313,5 +313,323 @@ public class SarifRunTests
         Assert.Contains("###### Issues", md);
         Assert.DoesNotContain("####### Issues", md);
     }
+
+    /// <summary>
+    ///     Renders one finding's message through <see cref="SarifRun.ToMarkdown"/> and returns just the
+    ///     message part of its report line.
+    /// </summary>
+    /// <param name="message">The raw SARIF message text.</param>
+    /// <param name="related">The related locations of the finding.</param>
+    /// <returns>The rendered message without the location, level, rule, and trailing line break.</returns>
+    private static string RenderMessage(string message, params SarifFinding.RelatedLocation[] related)
+    {
+        // Build a single-finding run so the message goes through the real report formatter
+        var finding = new SarifFinding("R1", "warning", message, "src/A.cs", 10, related);
+        var md = new SarifRun("Tool", "1.0", [finding], 1).ToMarkdown(1);
+
+        // Strip the fixed prefix and the two-space hard line break to leave only the message
+        const string prefix = "src/A.cs(10): warning [R1] ";
+        var line = md.Split('\n').Single(l => l.StartsWith(prefix, StringComparison.Ordinal));
+        return line[prefix.Length..].TrimEnd('\r', ' ');
+    }
+
+    /// <summary>
+    ///     Test that an integer link target matching a related location becomes the link text followed by
+    ///     that location in the report's location format, as plain text rather than a Markdown link.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_EmbeddedLinkMatchingRelatedLocation_ShowsTextAndLocation()
+    {
+        // Arrange: the CodeQL cs/linq/missed-where message from issue 194
+        const string message =
+            "This foreach loop [implicitly filters its target sequence](1) - consider filtering the sequence explicitly using '.Where(...)'.";
+        var related = new SarifFinding.RelatedLocation(1, "test/Utilities/UtilitiesSubsystemTests.cs", 142);
+
+        // Act
+        var rendered = RenderMessage(message, related);
+
+        // Assert: link text, then the location formatted like a result location, with no link syntax left
+        Assert.Equal(
+            "This foreach loop implicitly filters its target sequence (test/Utilities/UtilitiesSubsystemTests.cs(142)) - consider filtering the sequence explicitly using '.Where(...)'.",
+            rendered);
+        Assert.DoesNotContain("](", rendered);
+    }
+
+    /// <summary>
+    ///     Test that a matching related location without a line number is shown as the file alone,
+    ///     exactly as a result location without a line is.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_EmbeddedLinkRelatedLocationWithoutLine_ShowsFileOnly()
+    {
+        // Arrange
+        var related = new SarifFinding.RelatedLocation(2, "src/B.cs", null);
+
+        // Act
+        var rendered = RenderMessage("See [here](2).", related);
+
+        // Assert
+        Assert.Equal("See here (src/B.cs).", rendered);
+    }
+
+    /// <summary>
+    ///     Test that an empty link text with a matching related location shows only the location.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_EmbeddedLinkEmptyText_ShowsLocationOnly()
+    {
+        // Arrange
+        var related = new SarifFinding.RelatedLocation(0, "src/B.cs", 7);
+
+        // Act
+        var rendered = RenderMessage("Defined at [](0).", related);
+
+        // Assert
+        Assert.Equal("Defined at src/B.cs(7).", rendered);
+    }
+
+    /// <summary>
+    ///     Test that an integer link target with no matching related location keeps only the link text.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_EmbeddedLinkNoMatchingRelatedLocation_KeepsOnlyText()
+    {
+        // Arrange
+        var related = new SarifFinding.RelatedLocation(1, "src/B.cs", 7);
+
+        // Act
+        var rendered = RenderMessage("See [there](5) and [far away](99999999999999999999).", related);
+
+        // Assert: the unmatched id and an id too large for an integer both drop the target
+        Assert.Equal("See there and far away.", rendered);
+    }
+
+    /// <summary>
+    ///     Test that an integer link target matching a related location that has no file keeps only the
+    ///     link text, because there is no location to show.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_EmbeddedLinkRelatedLocationWithoutUri_KeepsOnlyText()
+    {
+        // Arrange
+        var related = new SarifFinding.RelatedLocation(1, null, null);
+
+        // Act
+        var rendered = RenderMessage("See [here](1).", related);
+
+        // Assert
+        Assert.Equal("See here.", rendered);
+    }
+
+    /// <summary>
+    ///     Test that several embedded links in one message are each rewritten.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_EmbeddedLinkMultiple_RewritesEach()
+    {
+        // Arrange
+        var first = new SarifFinding.RelatedLocation(1, "a.cs", 1);
+        var second = new SarifFinding.RelatedLocation(2, "b.cs", 2);
+
+        // Act
+        var rendered = RenderMessage("From [one](1) to [two](2) via [web](https://example.com/x).", first, second);
+
+        // Assert
+        Assert.Equal("From one (a.cs(1)) to two (b.cs(2)) via [web](https://example.com/x).", rendered);
+    }
+
+    /// <summary>
+    ///     Test that an absolute http or https URI target stays a real Markdown link.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUri_KeepsMarkdownLink()
+    {
+        // Arrange
+        string[] uris = ["http://example.com/a", "https://example.com/a?b=c#d", "mailto:team@example.com"];
+
+        foreach (var uri in uris)
+        {
+            // Act
+            var rendered = RenderMessage($"Read [the docs]({uri}) first.");
+
+            // Assert
+            Assert.Equal($"Read [the docs]({uri}) first.", rendered);
+        }
+    }
+
+    /// <summary>
+    ///     Test that characters which would end or corrupt a Markdown link destination are percent-encoded
+    ///     in an absolute URI that stays a link.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUriWithParentheses_EncodesDestination()
+    {
+        // Arrange - No special setup needed
+
+        // Act
+        var rendered = RenderMessage("See [wiki](https://example.com/Topic_(thing)).");
+
+        // Assert
+        Assert.Equal("See [wiki](https://example.com/Topic_%28thing%29).", rendered);
+    }
+
+    /// <summary>
+    ///     Test that an image marker in front of an absolute link is escaped so the link cannot become an image.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_EmbeddedLinkAfterBang_DoesNotBecomeImage()
+    {
+        // Arrange - No special setup needed
+
+        // Act
+        var rendered = RenderMessage("Look ![logo](https://example.com/logo.png) here.");
+
+        // Assert
+        Assert.Equal("Look \\![logo](https://example.com/logo.png) here.", rendered);
+    }
+
+    /// <summary>
+    ///     Test that a relative URI target is shown as the link text followed by the URI in a code span,
+    ///     so it never becomes a link that could point at a missing document.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_EmbeddedLinkRelativeUri_ShowsTextAndCodeSpan()
+    {
+        // Arrange - No special setup needed
+
+        // Act
+        var rendered = RenderMessage("Read [the notes](docs/notes.md) or [top](#top).");
+
+        // Assert
+        Assert.Equal("Read the notes (`docs/notes.md`) or top (`#top`).", rendered);
+    }
+
+    /// <summary>
+    ///     Test that a URI whose scheme must not become clickable (for example <c>javascript:</c>) is
+    ///     rendered inertly as a code span, not as a link.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_EmbeddedLinkUnsafeScheme_ShowsTextAndCodeSpan()
+    {
+        // Arrange - No special setup needed
+
+        // Act
+        var rendered = RenderMessage("Click [here](javascript:alert(1)) now.");
+
+        // Assert
+        Assert.Equal("Click here (`javascript:alert(1)`) now.", rendered);
+    }
+
+    /// <summary>
+    ///     Test that a destination containing backticks is fenced with a longer backtick run.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_EmbeddedLinkRelativeUriWithBacktick_UsesLongerFence()
+    {
+        // Arrange - No special setup needed
+
+        // Act
+        var rendered = RenderMessage("See [x](a`b).");
+
+        // Assert
+        Assert.Equal("See x (``a`b``).", rendered);
+    }
+
+    /// <summary>
+    ///     Test that an empty link destination keeps only the link text.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_EmbeddedLinkEmptyDestination_KeepsOnlyText()
+    {
+        // Arrange - No special setup needed
+
+        // Act
+        var rendered = RenderMessage("See [nothing]() here.");
+
+        // Assert
+        Assert.Equal("See nothing here.", rendered);
+    }
+
+    /// <summary>
+    ///     Test that backslash-escaped brackets are literal brackets: they are not treated as a link and
+    ///     are written as Markdown-escaped brackets that render as literal brackets.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_EscapedBrackets_AreLiteralAndNotALink()
+    {
+        // Arrange - No special setup needed
+        var related = new SarifFinding.RelatedLocation(1, "src/B.cs", 7);
+
+        // Act
+        var rendered = RenderMessage(@"Index \[0\] and not a link \[x\](1) here.", related);
+
+        // Assert: no location was substituted and the brackets stay escaped
+        Assert.Equal(@"Index \[0\] and not a link \[x\](1) here.", rendered);
+    }
+
+    /// <summary>
+    ///     Test that escapes inside link text are decoded using the SARIF 2.1.0 section 3.11.6 example,
+    ///     then re-escaped for Markdown.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_EscapedBracketsInLinkText_AreDecodedThenEscaped()
+    {
+        // Arrange: the specification example, after JSON decoding: [para\[0\]\\spans\[2\]](1)
+        var message = @"Prohibited term used in [para\[0\]\\spans\[2\]](1).";
+
+        // Act
+        var rendered = RenderMessage(message);
+
+        // Assert: the text reads para[0]\spans[2]; Markdown needs every bracket and backslash escaped
+        Assert.Equal(@"Prohibited term used in para\[0\]\\spans\[2\].", rendered);
+    }
+
+    /// <summary>
+    ///     Test that brackets that do not form an embedded link are escaped so they cannot create links
+    ///     or references.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_StrayBrackets_AreEscaped()
+    {
+        // Arrange - No special setup needed
+
+        // Act
+        var rendered = RenderMessage("Value array[i] and [a][b] and [unclosed(1) and [nested [x](1)](2)");
+
+        // Assert: a nested bracket disqualifies the outer link; the inner link is still rewritten
+        Assert.Equal(@"Value array\[i\] and \[a\]\[b\] and \[unclosed(1) and \[nested x\](2)", rendered);
+    }
+
+    /// <summary>
+    ///     Test that a backslash directly before a literal link bracket is doubled so that it cannot
+    ///     consume the bracket's escape.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_BackslashBeforeBracket_IsDoubled()
+    {
+        // Arrange - No special setup needed
+
+        // Act
+        var rendered = RenderMessage(@"Path C:\dir\\[x] and C:\dir\");
+
+        // Assert: other backslashes are untouched; the one before the literal bracket is doubled
+        Assert.Equal(@"Path C:\dir\\\[x\] and C:\dir\", rendered);
+    }
+
+    /// <summary>
+    ///     Test that messages without brackets are written unchanged, as they always have been.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_MessageWithoutBrackets_IsUnchanged()
+    {
+        // Arrange
+        const string message = @"Use 'x' (not ""y"") in C:\dir\file with {0} and *stars*.";
+
+        // Act
+        var rendered = RenderMessage(message);
+
+        // Assert
+        Assert.Equal(message, rendered);
+    }
 }
 
