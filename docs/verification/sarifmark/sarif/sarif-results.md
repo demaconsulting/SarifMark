@@ -52,6 +52,11 @@ This scenario is tested by `SarifResults_Read_NonStandardVersion_ReportsWarning`
 warning shows the raw JSON value `'2'`.
 This scenario is tested by `SarifResults_Read_NonStringVersion_ReportsWarning`.
 
+**SarifResults_Read_ControlCharactersInVersion_ReplacesThemInWarning**: Pass SARIF whose `version` holds an ANSI
+color sequence starting with an escape character, a bell character, and an 8-bit CSI character; assert the warning
+shows them as `\u001B`, `\u0007`, and `\u009B` and contains no control character.
+This scenario is tested by `SarifResults_Read_ControlCharactersInVersion_ReplacesThemInWarning`.
+
 **SarifResults_Read_Version210_ReportsNoWarnings**: Pass SARIF that declares version `2.1.0`; assert `Warnings` is
 empty.
 This scenario is tested by `SarifResults_Read_Version210_ReportsNoWarnings`.

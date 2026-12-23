@@ -195,7 +195,7 @@ This scenario is tested by `SarifMark_EmbeddedLinks_ResolvedToRelatedLocationInR
 **SarifMark_MarkdownCharacters_RenderLiterallyInReport**: Invoke the tool with `--sarif markdown-characters.sarif
 --report {path}`; assert exit code is 0 and the report contains `IReadOnlyList\<Double\>` with the related location
 resolved, the escaped `\_\_init\_\_.py` location, the escaped rule ID and message, and the multi-line message on one
-line, confirming that SARIF text renders literally end-to-end through the compiled binary.
+line, confirming that SARIF text renders as written end-to-end through the compiled binary.
 This scenario is tested by `SarifMark_MarkdownCharacters_RenderLiterallyInReport`.
 
 **SarifMark_NonStandardSarifVersion_WarnsAndGeneratesReport**: Invoke the tool with `--sarif old-version.sarif

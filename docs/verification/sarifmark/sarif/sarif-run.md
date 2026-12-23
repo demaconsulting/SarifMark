@@ -131,6 +131,11 @@ This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUri_KeepsMar
 contains balanced parentheses; assert the parentheses are percent-encoded in the link destination.
 This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUriWithParentheses_EncodesDestination`.
 
+**SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUriWithAmpersand_WritesAmpersandAsEntity**: Render web links whose URIs
+contain `&b=2` and `&amp;b=2`; assert each `&` is written as the `&amp;` entity in the link destination, so the
+rendered target is exactly the original URI.
+This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUriWithAmpersand_WritesAmpersandAsEntity`.
+
 **SarifRun_ToMarkdown_EmbeddedLinkAfterBang_DoesNotBecomeImage**: Render `![logo](https://...)`; assert the `!` is
 escaped so the result is a link, not an image.
 This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkAfterBang_DoesNotBecomeImage`.
@@ -206,10 +211,25 @@ This scenario is tested by `SarifRun_ToMarkdown_EmphasisCharactersInMessage_AreE
 HTML tag, `|`, `#`, `!`, Pandoc superscript, math, and attribute syntax; assert each significant character is escaped.
 This scenario is tested by `SarifRun_ToMarkdown_OtherMarkdownCharactersInMessage_AreEscaped`.
 
+**SarifRun_ToMarkdown_AtSignInMessage_IsEscaped**: Render a message with the Pandoc citations `@doe99`, `[@doe99]`,
+and `-@doe99` and the e-mail address `a@b.com`; assert every `@` is escaped so that no citation can form.
+This scenario is tested by `SarifRun_ToMarkdown_AtSignInMessage_IsEscaped`.
+
 **SarifRun_ToMarkdown_LocationStartingWithBlockMarker_IsEscaped**: Render findings whose locations start with `- `,
 `+ `, `> `, `1. `, `12) `, and leading spaces before `#`; assert each result line starts with the marker escaped and
 without the leading spaces, so it cannot become a list, quote, heading, or code block.
 This scenario is tested by `SarifRun_ToMarkdown_LocationStartingWithBlockMarker_IsEscaped`.
+
+**SarifRun_ToMarkdown_LocationStartingWithLetterListMarker_IsEscaped**: Render findings whose locations start with
+the Pandoc letter or Roman-numeral list markers `a. `, `B.  `, `iv) `, and `x.` followed by a tab, the parenthesized
+marker `(a)`, and the citation `@x.cs`; assert each result line starts with the delimiter, parenthesis, or `@`
+escaped, so it cannot become a list or citation.
+This scenario is tested by `SarifRun_ToMarkdown_LocationStartingWithLetterListMarker_IsEscaped`.
+
+**SarifRun_ToMarkdown_LocationWithLettersAndDotWithoutSpace_IsNotEscaped**: Render findings whose locations are
+`README.md`, `a.py`, and `ab.c d.cs`, where the dot after the leading letters is not followed by whitespace; assert
+each result line starts with the location unchanged.
+This scenario is tested by `SarifRun_ToMarkdown_LocationWithLettersAndDotWithoutSpace_IsNotEscaped`.
 
 **SarifRun_ToMarkdown_RelatedLocationWithMarkdownCharacters_IsEscaped**: Render a link to a related location in
 `src/__init__.py`; assert the location is escaped like a result location.

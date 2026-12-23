@@ -207,6 +207,33 @@ public sealed class SarifResultsTests : IDisposable
     }
 
     /// <summary>
+    ///     Test that Read replaces control characters in the declared version with \uXXXX escapes, so that
+    ///     no terminal escape sequence from the file reaches the console through the warning.
+    /// </summary>
+    [Fact]
+    public void SarifResults_Read_ControlCharactersInVersion_ReplacesThemInWarning()
+    {
+        // Arrange - SARIF file whose version holds an ANSI color sequence, a bell, and an 8-bit CSI
+        var filePath = PathHelpers.SafePathCombine(_testDirectory, "control-version.sarif");
+        File.WriteAllText(filePath, """
+            {
+                "version": "\u001b[31m2.0\u0007\u009b",
+                "runs": [ { "tool": { "driver": { "name": "Tool" } } } ]
+            }
+            """);
+
+        // Act
+        var results = SarifResults.Read(filePath);
+
+        // Assert
+        var warning = Assert.Single(results.Warnings);
+        Assert.Equal(
+            "SARIF version '\\u001B[31m2.0\\u0007\\u009B' is not 2.1.0; the report may be incomplete.",
+            warning);
+        Assert.DoesNotContain(warning, char.IsControl);
+    }
+
+    /// <summary>
     ///     Test that Read reports no warnings for a SARIF 2.1.0 file.
     /// </summary>
     [Fact]

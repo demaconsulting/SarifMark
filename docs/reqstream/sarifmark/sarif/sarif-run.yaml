@@ -139,7 +139,8 @@ sections:
                   An integer target naming a related location shall be shown as the link
                   text followed by that location in the report's location format; an
                   integer target naming no related location shall keep only the link text;
-                  an absolute http, https, ftp, or mailto URI shall remain a Markdown link;
+                  an absolute http, https, ftp, or mailto URI shall remain a Markdown link
+                  whose rendered target is exactly that URI;
                   any other URI shall be shown as the link text followed by the URI in a
                   code span.
                 justification: >-
@@ -160,6 +161,7 @@ sections:
                   - SarifRun_ToMarkdown_EmbeddedLinkMultiple_RewritesEach
                   - SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUri_KeepsMarkdownLink
                   - SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUriWithParentheses_EncodesDestination
+                  - SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUriWithAmpersand_WritesAmpersandAsEntity
                   - SarifRun_ToMarkdown_EmbeddedLinkAfterBang_DoesNotBecomeImage
                   - SarifRun_ToMarkdown_EmbeddedLinkAfterBackslashBang_DoesNotBecomeImage
                   - SarifRun_ToMarkdown_EmbeddedLinkRelativeUri_ShowsTextAndCodeSpan
@@ -175,14 +177,14 @@ sections:
                   text, and related locations) with every Markdown-significant character
                   escaped, after decoding SARIF escapes of literal brackets, so that it
                   renders as written and cannot form links, images, emphasis, HTML,
-                  headings, lists, or tables.
+                  citations, headings, lists, or tables.
                 justification: >-
                   SARIF text is plain text, but the report is Markdown. Unescaped, a type
-                  name such as IReadOnlyList<Double> is dropped as HTML, __init__.py is
+                  name such as `IReadOnlyList<Double>` is dropped as HTML, `__init__.py` is
                   shown in bold, and brackets can create links or references to targets
                   that do not exist, which strict link checkers reject. A single escape
                   routine applied to every SARIF-derived field makes the report show the
-                  analysis results exactly.
+                  analysis results as written.
                 tags: [internal]
                 tests:
                   - SarifRun_ToMarkdown_EscapedBrackets_AreLiteralAndNotALink
@@ -196,7 +198,10 @@ sections:
                   - SarifRun_ToMarkdown_RuleIdAndLevelWithMarkdownCharacters_AreEscaped
                   - SarifRun_ToMarkdown_EmphasisCharactersInMessage_AreEscaped
                   - SarifRun_ToMarkdown_OtherMarkdownCharactersInMessage_AreEscaped
+                  - SarifRun_ToMarkdown_AtSignInMessage_IsEscaped
                   - SarifRun_ToMarkdown_LocationStartingWithBlockMarker_IsEscaped
+                  - SarifRun_ToMarkdown_LocationStartingWithLetterListMarker_IsEscaped
+                  - SarifRun_ToMarkdown_LocationWithLettersAndDotWithoutSpace_IsNotEscaped
                   - SarifRun_ToMarkdown_RelatedLocationWithMarkdownCharacters_IsEscaped
                   - SarifRun_ToMarkdown_LinkTextWithMarkdownCharacters_IsEscaped
                   - SarifRun_ToMarkdown_ToolNameWithMarkdownCharacters_IsEscaped

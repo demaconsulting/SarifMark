@@ -275,12 +275,16 @@ therefore never contains a Markdown link whose target does not exist.
 **Literal text**: All text taken from the SARIF file (tool name and version, location,
 severity, rule ID, message, link text, and related locations) is written by
 `SarifRun.EscapeMarkdown` with a backslash before each Markdown-significant character
-(``\ ` * _ { } [ ] < > # | ~ ^ $ & !``, and a block marker at the start of a line), so
-that CommonMark, GitHub, and Pandoc renderers show it exactly as written; for example
+(``\ ` * _ { } [ ] < > # | ~ ^ $ & ! @``, and a list, quote, or heading marker, including
+Pandoc letter and Roman-numeral list markers, at the start of a line), so that CommonMark,
+GitHub, and Pandoc renderers show it as written, apart from the known limitations listed for
+`EscapeMarkdown` (Pandoc smart punctuation and GitHub emoji, mention, issue-reference, and
+bare-URL links); for example
 `IReadOnlyList<Double>` is written `IReadOnlyList\<Double\>` and `__init__.py` is written
 `\_\_init\_\_.py`. Each line break in SARIF text is written as a space, so every finding stays
-on one line. Link destinations and code spans are not backslash-escaped. The custom heading is
-the user's own text and is written as given.
+on one line. Link destinations and code spans are not backslash-escaped; an `&` in a kept link
+destination is written as the `&amp;` entity so that the rendered target is exactly the URI. The
+custom heading is the user's own text and is written as given.
 
 Suppressed results — those whose SARIF `suppressions` array is non-empty — are
 excluded from the count and do not appear as result lines.

@@ -24,7 +24,7 @@ command line or a CI pipeline, and use the resulting markdown report and pass/fa
 ## Features
 
 - 📄 **SARIF Processing** - Read and parse SARIF 2.1.0 format files, including multi-run files
-- 📝 **Markdown Reports** - Generate human-readable reports from SARIF data, showing SARIF text exactly as written
+- 📝 **Markdown Reports** - Generate human-readable reports from SARIF data, showing SARIF text as written
 - 🎯 **Customizable Output** - Configure report depth and custom headings
 - 🚀 **CI/CD Integration** - Enforce quality gates and fail builds on issues
 - 🌐 **Multi-Platform** - Builds and runs on Windows, Linux, and macOS with .NET 10 and 11

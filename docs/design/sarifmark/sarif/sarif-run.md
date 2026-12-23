@@ -79,7 +79,9 @@ handles each construct as follows:
 - `[](n)` with a matching location: `location` only.
 - `[text](URI)` with an absolute `http`, `https`, `ftp` or `mailto` URI without whitespace: a real Markdown link
   `[text](URI)`, with the text escaped by `EscapeMarkdown` and `(`, `)`, `<`, `>`, `[`, `]`, `\` and `"` in the URI
-  percent-encoded so it cannot end or corrupt the link.
+  percent-encoded so it cannot end or corrupt the link. Each `&` in the URI is written as the `&amp;` entity, not
+  percent-encoded: renderers decode entity references in link destinations, so the rendered target is exactly the URI
+  (for example `?a=1&b=2` stays `?a=1&b=2`), while `%26` would change the meaning of the URI.
 - `[text](URI)` with any other URI (relative, fragment-only, `sarif:`, or a scheme such as `javascript:`):
   `text (`, the URI in a code span, then `)`, for example ``text (`docs/notes.md`)``. The code span uses a fence
   longer than any backtick run in the URI, and its contents are not backslash-escaped, because escapes are not
@@ -127,7 +129,7 @@ When `uri` is null, empty, or whitespace, returns `"(no location)"`. Otherwise t
 escaped by `EscapeMarkdown` (with `atLineStart`), and `"(startLine)"` is appended when the
 start line is known, for example `\_\_init\_\_.py(3)`.
 
-**EscapeMarkdown**: Escapes SARIF text so that Markdown renderers display it exactly as written.
+**EscapeMarkdown**: Escapes SARIF text so that Markdown renderers display it as written (see *Known limitations*).
 
 - *Parameters*: `string text` — plain text; `bool atLineStart` — true when the text begins a
   line of the report (default `false`)
@@ -144,26 +146,30 @@ character. The text is processed in three steps:
 2. *Line start.* When `atLineStart` is true (only for the result location), leading whitespace
    is removed, since four spaces would start a code block. Then, if the text starts with ASCII
    digits followed by `.` or `)`, that delimiter is escaped (an ordered-list marker such as
-   `1.`); otherwise a leading ASCII punctuation character is escaped, which covers the block
-   markers `-`, `+`, `*`, `>`, `#`, `=`, and others.
+   `1.`); if it starts with ASCII letters followed by `.` or `)` and then a space or tab, that
+   delimiter is escaped (a Pandoc letter or Roman-numeral list marker such as `a.`, `B.`, or
+   `iv)`; file names such as `README.md` have no following whitespace and are left as is);
+   otherwise a leading ASCII punctuation character is escaped, which covers the block markers
+   `-`, `+`, `*`, `>`, `#`, `=`, parenthesized list markers such as `(a)`, and others.
 3. *Always escaped.* A backslash is written before every occurrence of
-   ``\ ` * _ { } [ ] < > # | ~ ^ $ & !``. These start code spans (`` ` ``), emphasis
+   ``\ ` * _ { } [ ] < > # | ~ ^ $ & ! @``. These start code spans (`` ` ``), emphasis
    (`*`, `_`), links and references (`[`, `]`), raw HTML, automatic links, and block quotes (`<`,
    `>`), entities (`&`), headings (`#`), tables (`|`), strikethrough and Pandoc subscripts (`~`),
-   Pandoc superscripts (`^`), Pandoc math (`$`), Pandoc attributes (`{`, `}`), and images (`!`);
-   every backslash is escaped too.
+   Pandoc superscripts (`^`), Pandoc math (`$`), Pandoc attributes (`{`, `}`), images (`!`), and
+   Pandoc citations (`@`, as in `@key`, `[@key]`, or `-@key`); every backslash is escaped too.
 
-Other punctuation, such as `( ) - + . / : = ' " % @ ? , ;`, is not escaped in the middle of a
-line, so paths, rule IDs, and versions stay readable in the raw report. Once the characters
-above are escaped, these have no Markdown meaning in mid-line, and their line-start meaning is
-handled by step 2.
+Other punctuation, such as `( ) - + . / : = ' " % ? , ;`, is not escaped in the middle of a
+line, so paths, rule IDs, and versions stay readable in the raw report. These characters
+cannot start links, emphasis, code, HTML, or blocks in the middle of a line, and their
+line-start meanings are handled by step 2.
 
-*Accepted limitations.* Some renderer features change typography or add decorations but never
-change the report structure or hide text, so they are not suppressed: Pandoc smart punctuation
-(`--` to an en dash, `...` to an ellipsis, curly quotes); GitHub emoji codes such as
-`:warning:`, `@mentions`, issue references, and bare-URL links; and Pandoc letter or
-Roman-numeral list markers (such as `a.` or `i)`) when a location starts with one followed by
-whitespace.
+*Known limitations.* Some renderer features are not prevented, so the rendered text can
+differ from the SARIF text: Pandoc smart punctuation (`--` to an en dash, `...` to an
+ellipsis, straight to curly quotes), and GitHub features applied after Markdown parsing:
+emoji codes such as `:warning:` replaced by an emoji, and `@mentions`, issue references
+such as `#12`, and bare URLs or e-mail addresses turned into links. The characters are
+still backslash-escaped where they are in the escape set, but GitHub may still apply these
+features.
 
 **FormatFoundText**: Produces a grammatically correct issues summary.
 

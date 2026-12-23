@@ -169,7 +169,7 @@ sections:
               report so that it renders as written, on one line per finding.
             justification: >-
               Tool names, locations, rule IDs, levels, and messages are plain text in
-              SARIF. Characters such as _, *, <, and [ would otherwise be rendered as
+              SARIF. Characters such as `_`, `*`, `<`, and `[` would otherwise be rendered as
               emphasis, HTML, or links, changing or hiding the findings, and a line
               break in a message would break the one-line-per-finding layout.
             tags: [public]

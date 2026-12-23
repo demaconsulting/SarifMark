@@ -166,10 +166,16 @@ public record SarifResults
     ///     SarifMark is written for SARIF 2.1.0. Other versions are read anyway (the properties SarifMark
     ///     uses are largely unchanged), so a mismatch is a warning rather than an error. A <c>version</c>
     ///     that is not a JSON string (for example the number <c>2</c>) is shown as its raw JSON text. The
-    ///     comparison is ordinal, so only the exact string <c>2.1.0</c> is accepted silently.
+    ///     comparison is ordinal, so only the exact string <c>2.1.0</c> is accepted silently. The version
+    ///     comes from the file and the warning is written to the console, so each control character in it
+    ///     (such as the escape character that starts a terminal escape sequence) is shown as its
+    ///     <c>\uXXXX</c> escape instead of being written as is.
     /// </remarks>
     /// <param name="root">The root JSON element, already checked to have a <c>version</c> property.</param>
-    /// <returns>The warning text, or null when the version is 2.1.0.</returns>
+    /// <returns>
+    ///     The warning text, with control characters in the declared version replaced by <c>\uXXXX</c>
+    ///     escapes, or null when the version is 2.1.0.
+    /// </returns>
     private static string? CheckVersion(JsonElement root)
     {
         var versionElement = root.GetProperty("version");
@@ -180,9 +186,44 @@ public record SarifResults
         }
 
         var declared = versionElement.ValueKind == JsonValueKind.String
-            ? versionElement.GetString()
+            ? versionElement.GetString() ?? string.Empty
             : versionElement.GetRawText();
-        return $"SARIF version '{declared}' is not {SupportedVersion}; the report may be incomplete.";
+        return $"SARIF version '{ReplaceControlCharacters(declared)}' is not {SupportedVersion}; the report may be incomplete.";
+    }
+
+    /// <summary>
+    ///     Replaces each control character with its <c>\uXXXX</c> escape.
+    /// </summary>
+    /// <remarks>
+    ///     Control characters are those of <see cref="char.IsControl(char)"/>: U+0000 to U+001F (including tab,
+    ///     carriage return, and line feed), U+007F, and U+0080 to U+009F. Each one becomes the six characters
+    ///     <c>\u</c> and four uppercase hexadecimal digits (for example the escape character becomes
+    ///     <c>\u001B</c>), which keeps the value identifiable, is plain ASCII on every console, and matches how
+    ///     the character is written in SARIF JSON.
+    /// </remarks>
+    /// <param name="text">The text to clean.</param>
+    /// <returns>The text without control characters; the same instance when it contains none.</returns>
+    private static string ReplaceControlCharacters(string text)
+    {
+        if (!text.Any(char.IsControl))
+        {
+            return text;
+        }
+
+        var sb = new StringBuilder(text.Length + 16);
+        foreach (var c in text)
+        {
+            if (char.IsControl(c))
+            {
+                sb.Append("\\u").Append(((int)c).ToString("X4"));
+            }
+            else
+            {
+                sb.Append(c);
+            }
+        }
+
+        return sb.ToString();
     }
 
     /// <summary>

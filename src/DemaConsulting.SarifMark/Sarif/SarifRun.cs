@@ -62,7 +62,7 @@ public record SarifRun
     /// </summary>
     /// <remarks>
     ///     The tool name comes from the SARIF file, so it is escaped with <see cref="EscapeMarkdown"/> to
-    ///     render exactly as written. <see cref="SarifResults"/> uses this property to build the numbered
+    ///     render as written. <see cref="SarifResults"/> uses this property to build the numbered
     ///     headings of a multi-run report, so every default heading is escaped in one place.
     /// </remarks>
     internal string DefaultHeading => $"{EscapeMarkdown(ToolName)} Analysis";
@@ -154,8 +154,9 @@ public record SarifRun
         {
             foreach (var result in Results)
             {
-                // The location starts the line, so it is also guarded against block markers such as "- " or "1. ".
-                // The rule-ID brackets are escaped too, so that no renderer can read "[ruleId]" as a link reference.
+                // The location starts the line, so it is also guarded against block markers such as "- ", "1. ",
+                // or "a. ". The rule-ID brackets are escaped too, so that no renderer can read "[ruleId]" as a
+                // link reference.
                 var locationInfo = FormatLocation(result.Uri, result.StartLine, atLineStart: true);
                 sb.AppendLine(
                     $"{locationInfo}: {EscapeMarkdown(result.Level)} \\[{EscapeMarkdown(result.RuleId)}\\] {FormatMessage(result)}  ");
@@ -217,7 +218,7 @@ public record SarifRun
     ///     URI (relative, or a scheme such as <c>javascript:</c> that must not become clickable) becomes the
     ///     link text followed by the URI in a code span. The SARIF escapes <c>\[</c> and <c>\]</c> are
     ///     decoded to literal brackets, and all remaining text (and all link text) is then escaped with
-    ///     <see cref="EscapeMarkdown"/> so that it renders exactly as written and can never form links,
+    ///     <see cref="EscapeMarkdown"/> so that it renders as written and can never form links,
     ///     images, emphasis, or HTML.
     /// </remarks>
     /// <param name="finding">The finding whose message is rendered.</param>
@@ -414,10 +415,19 @@ public record SarifRun
     }
 
     /// <summary>
-    ///     Percent-encodes the characters that would end or corrupt an inline Markdown link destination.
+    ///     Encodes a URI as an inline Markdown link destination whose rendered target is exactly that URI.
     /// </summary>
+    /// <remarks>
+    ///     The characters that would end or corrupt the destination are percent-encoded. Each <c>&amp;</c> is
+    ///     written as the <c>&amp;amp;</c> entity instead, because renderers decode entity references in link
+    ///     destinations (so <c>?a=1&amp;amp;b=2</c> would otherwise become <c>?a=1&amp;b=2</c>), and
+    ///     percent-encoding it as <c>%26</c> would change the meaning of the URI.
+    /// </remarks>
     /// <param name="destination">The link destination.</param>
-    /// <returns>The destination safe to place between the parentheses of a Markdown link.</returns>
+    /// <returns>
+    ///     The destination safe to place between the parentheses of a Markdown link, which renders as the
+    ///     original URI.
+    /// </returns>
     private static string EncodeDestination(string destination)
     {
         var sb = new StringBuilder(destination.Length);
@@ -426,6 +436,11 @@ public record SarifRun
             if (c is '(' or ')' or '<' or '>' or '[' or ']' or '\\' or '"')
             {
                 sb.Append('%').Append(((int)c).ToString("X2"));
+            }
+            else if (c == '&')
+            {
+                // Renderers decode entities in destinations, so the entity restores exactly one literal '&'
+                sb.Append("&amp;");
             }
             else
             {
@@ -461,7 +476,7 @@ public record SarifRun
 
 
     /// <summary>
-    ///     Escapes text taken from a SARIF file so that Markdown renderers display it exactly as written.
+    ///     Escapes text taken from a SARIF file so that Markdown renderers display it as written.
     /// </summary>
     /// <remarks>
     ///     <para>
@@ -484,27 +499,34 @@ public record SarifRun
     ///             <description>
     ///                 When <paramref name="atLineStart"/> is true, leading whitespace is removed (four or more
     ///                 spaces would start a code block), the <c>.</c> or <c>)</c> after leading digits is
-    ///                 escaped (an ordered-list marker such as <c>1.</c>), and otherwise a leading ASCII
-    ///                 punctuation character is escaped (block markers such as <c>-</c>, <c>+</c>, <c>&gt;</c>,
-    ///                 <c>#</c>, or <c>=</c>).
+    ///                 escaped (an ordered-list marker such as <c>1.</c>), the <c>.</c> or <c>)</c> after
+    ///                 leading ASCII letters is escaped when a space or tab follows it (a Pandoc letter or
+    ///                 Roman-numeral list marker such as <c>a. </c>, <c>B. </c>, or <c>iv) </c>; file names
+    ///                 such as <c>README.md</c> are left as is), and otherwise a leading ASCII punctuation
+    ///                 character is escaped (block markers such as <c>-</c>, <c>+</c>, <c>&gt;</c>, <c>#</c>,
+    ///                 <c>=</c>, or <c>(a)</c>).
     ///             </description>
     ///         </item>
     ///         <item>
     ///             <description>
-    ///                 Every occurrence of <c>\ ` * _ { } [ ] &lt; &gt; # | ~ ^ $ &amp; !</c> is preceded by a
-    ///                 backslash. These start code spans, emphasis, links, images, HTML, entities, headings,
-    ///                 tables, strikethrough, and Pandoc superscripts, subscripts, math, and attributes. Other
-    ///                 punctuation (such as <c>( ) - + . / : = ' "</c>) is kept as is so that paths, rule IDs,
-    ///                 and versions stay readable; it has no meaning in the middle of a line once the
-    ///                 characters above are escaped.
+    ///                 Every occurrence of <c>\ ` * _ { } [ ] &lt; &gt; # | ~ ^ $ &amp; ! @</c> is preceded by
+    ///                 a backslash. These start code spans, emphasis, links, images, HTML, entities, headings,
+    ///                 tables, strikethrough, Pandoc citations, and Pandoc superscripts, subscripts, math, and
+    ///                 attributes. Other punctuation (such as <c>( ) - + . / : = ' " % ? , ;</c>) is kept as is
+    ///                 so that paths, rule IDs, and versions stay readable; it cannot start links, emphasis,
+    ///                 code, HTML, or blocks in the middle of a line, and its line-start meanings are handled
+    ///                 by step 2.
     ///             </description>
     ///         </item>
     ///     </list>
     ///     <para>
-    ///         Some renderer decorations are not prevented, because they change typography only and never
-    ///         change the report structure or hide text: Pandoc smart punctuation (<c>--</c>, <c>...</c>, and
-    ///         quotes), GitHub emoji codes, mentions, issue references and bare-URL links, and Pandoc letter or
-    ///         Roman-numeral list markers at the start of a location. Stateless and thread-safe.
+    ///         Known limitations: some renderer features are not prevented, so the rendered text can differ
+    ///         from the SARIF text. These are Pandoc smart punctuation (<c>--</c> to an en dash, <c>...</c> to
+    ///         an ellipsis, and straight to curly quotes) and GitHub features applied after Markdown parsing:
+    ///         emoji codes such as <c>:warning:</c> replaced by an emoji, and mentions, issue references such
+    ///         as <c>#12</c>, and bare URLs or e-mail addresses turned into links. The characters are still
+    ///         backslash-escaped where they are in the escape set, but GitHub may still apply these features.
+    ///         Stateless and thread-safe.
     ///     </para>
     /// </remarks>
     /// <param name="text">The plain text to escape. Must not be null; may be empty.</param>
@@ -550,6 +572,12 @@ public record SarifRun
                 sb.Append(text, 0, digits).Append('\\').Append(text[digits]);
                 start = digits + 1;
             }
+            else if (IsLetterListMarker(text, out var letters))
+            {
+                // Pandoc letter or Roman-numeral list marker such as "a. ", "B.  ", or "iv) ": escape the delimiter
+                sb.Append(text, 0, letters).Append('\\').Append(text[letters]);
+                start = letters + 1;
+            }
             else if (text.Length > 0 && IsAsciiPunctuation(text[0]))
             {
                 // Any other block marker starts with ASCII punctuation, which may always be escaped
@@ -576,9 +604,36 @@ public record SarifRun
     /// <remarks>
     ///     All are ASCII punctuation, so a preceding backslash is a valid escape in CommonMark, GitHub, and
     ///     Pandoc Markdown. Escaping every backslash means a backslash from the SARIF text can never combine
-    ///     with a following character (or a following link bracket) to form an escape of its own.
+    ///     with a following character (or a following link bracket) to form an escape of its own. The
+    ///     <c>@</c> is escaped because Pandoc reads <c>@key</c>, <c>[@key]</c>, and <c>-@key</c> as citations.
     /// </remarks>
-    private const string AlwaysEscaped = "\\`*_{}[]<>#|~^$&!";
+    private const string AlwaysEscaped = "\\`*_{}[]<>#|~^$&!@";
+
+    /// <summary>
+    ///     Determines whether text starts with ASCII letters followed by <c>.</c> or <c>)</c> and then a space or
+    ///     tab, which Pandoc can read as a letter or Roman-numeral list marker.
+    /// </summary>
+    /// <remarks>
+    ///     This matches every Pandoc letter and Roman-numeral marker and some text that is not a marker (such
+    ///     as <c>xyz. </c>); escaping that text is harmless because it renders the same. Without the following
+    ///     space or tab no renderer reads a list marker, so file names such as <c>a.py</c> are not matched.
+    /// </remarks>
+    /// <param name="text">The text, with line breaks already replaced and leading whitespace removed.</param>
+    /// <param name="letters">The number of leading ASCII letters, which is the index of the delimiter.</param>
+    /// <returns><see langword="true"/> when the text starts with such a marker; otherwise <see langword="false"/>.</returns>
+    private static bool IsLetterListMarker(string text, out int letters)
+    {
+        letters = 0;
+        while (letters < text.Length && char.IsAsciiLetter(text[letters]))
+        {
+            letters++;
+        }
+
+        return letters > 0 &&
+               letters + 1 < text.Length &&
+               text[letters] is '.' or ')' &&
+               text[letters + 1] is ' ' or '\t';
+    }
 
     /// <summary>
     ///     Determines whether a character is ASCII punctuation, which Markdown allows to be backslash-escaped.

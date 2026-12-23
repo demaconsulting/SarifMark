@@ -205,20 +205,25 @@ Generated markdown reports include the following sections for each run in the SA
 
 ### Special Characters
 
-SarifMark shows text from the SARIF file exactly as it is written. Tool names and versions, file locations,
+SarifMark shows text from the SARIF file as it is written. Tool names and versions, file locations,
 severities, rule IDs, messages, and link text are written with a backslash before each character that has a meaning
-in Markdown: ``\ ` * _ { } [ ] < > # | ~ ^ $ & !``, plus a list or heading marker at the start of a line. A
-renderer such as GitHub or Pandoc then shows `IReadOnlyList<Double>` and `__init__.py` unchanged, instead of dropping
-the `<Double>` as HTML or showing `init` in bold. The raw Markdown therefore contains backslashes, for example:
+in Markdown: ``\ ` * _ { } [ ] < > # | ~ ^ $ & ! @``, plus a list or heading marker at the start of a line (including
+Pandoc letter list markers such as `a.` or `iv)`). A renderer such as GitHub or Pandoc then shows
+`IReadOnlyList<Double>` and `__init__.py` unchanged, instead of dropping the `<Double>` as HTML or showing `init` in
+bold, and does not read `@name` as a Pandoc citation. The raw Markdown therefore contains backslashes, for example:
 
 ```markdown
 src/pkg/\_\_init\_\_.py(3): warning \[py/unused-import\] Import of 'os' is not used.
 ```
 
 A line break in a SARIF message is written as a space, so each finding stays on one line. Other punctuation, such as
-`-`, `.`, `/`, `(`, and `)`, is left as is so that paths and rule IDs stay readable. Some renderer features that only
-change typography are not suppressed, such as Pandoc's smart punctuation (`--` shown as a dash) and GitHub emoji
-codes such as `:warning:`.
+`-`, `.`, `/`, `(`, and `)`, is left as is so that paths and rule IDs stay readable.
+
+Known limitations: some renderer features are not prevented, so the rendered text can differ from the SARIF text.
+Pandoc's smart punctuation shows `--` as a dash, `...` as an ellipsis, and straight quotes as curly quotes. GitHub
+replaces emoji codes such as `:warning:` with an emoji and turns `@mentions`, issue references such as `#12`, and bare
+URLs or e-mail addresses into links. The characters are still written with a backslash where they are in the list
+above, but GitHub may still apply these features.
 
 ### Links in Messages
 
@@ -229,7 +234,8 @@ exist (a link checker such as PrintMark `--strict` would reject it):
 - `[text](1)` when `relatedLocations` has `id` 1 becomes `text (src/File.cs(142))`: the location, in the same format
   as the finding's own location.
 - `[text](1)` when there is no such related location becomes `text`.
-- `[text](https://example.com/page)` (also `http`, `ftp`, `mailto`) stays a real link.
+- `[text](https://example.com/page)` (also `http`, `ftp`, `mailto`) stays a real link to the same URI. An `&` in the
+  URI is written as `&amp;` in the Markdown, which renderers show as `&`.
 - `[text](docs/page.md)` or any other URI becomes ``text (`docs/page.md`)``: the URI is shown as code, not a link.
 - `\[` or `\]` is a literal bracket.
 
@@ -249,7 +255,8 @@ Warning: SARIF version '2.0.0' is not 2.1.0; the report may be incomplete.
 
 The warning does not change the exit code. Like errors, it is hidden by `--silent` and kept in the `--log` file. A
 file without a `version` property, without a non-empty `runs` array, or without `tool.driver` in a run is still an
-error.
+error. Control characters in the declared version, such as an escape character, are shown in the warning as a
+`\uXXXX` code, for example `\u001B`, so that they cannot change the terminal display.
 
 ## Exit Codes
 

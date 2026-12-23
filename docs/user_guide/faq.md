@@ -75,7 +75,7 @@ in SARIF 2.1.0 may be missing from the report. Configure the analysis tool to wr
 ### Backslashes in the Report
 
 The report escapes Markdown characters in SARIF text with backslashes, such as `\_\_init\_\_.py` or `\[rule\]`, so
-that a Markdown renderer shows the text exactly as written. View the report rendered, or read the SARIF file itself
+that a Markdown renderer shows the text as written. View the report rendered, or read the SARIF file itself
 when processing results in code.
 
 ### Missing `--sarif` Parameter

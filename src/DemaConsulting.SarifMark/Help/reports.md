@@ -74,8 +74,10 @@ A SARIF message can embed links written `[text](target)`. The report never conta
 
 The report shows text from the SARIF file as it is written. Tool names and versions, files, levels, rules, messages,
 and link text are written with a backslash before each character that has a meaning in Markdown, such as `_`, `*`,
-`<`, `[`, and `#`. A renderer then shows `IReadOnlyList<Double>` and `__init__.py` unchanged, not as HTML or bold
+`<`, `[`, `#`, and `@`. A renderer then shows `IReadOnlyList<Double>` and `__init__.py` unchanged, not as HTML or bold
 text. The raw report therefore contains backslashes, for example `\_\_init\_\_.py(3): warning \[py/unused-import\]`.
+Some renderers still change typography, such as Pandoc turning `--` into a dash, or add GitHub emoji and mention
+links.
 
 A line break in a message is written as a space, so each finding stays on one line. The text of --heading is written
 as given, so it can use Markdown, for example `--heading "Results for *main*"`.

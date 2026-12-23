@@ -67,7 +67,13 @@ each run. The custom heading is the caller's own text and is written as supplied
 - *Returns*: `string?` — `null` when `version` is the JSON string `2.1.0` (ordinal
   comparison); otherwise `SARIF version 'V' is not 2.1.0; the report may be incomplete.`,
   where `V` is the string value, or the raw JSON text when `version` is not a string (for
-  example `2` or `null`).
+  example `2` or `null`), with each control character in `V` replaced by its `\uXXXX` escape.
+
+The warning is written to the console, and `V` comes from the file, so each control character
+in it (`char.IsControl`, such as the escape character that starts a terminal escape sequence) is
+shown as `\u` and four uppercase hexadecimal digits, for example `\u001B`. This keeps the value
+identifiable, stays plain ASCII on every console, and matches how the character is written in
+SARIF JSON; terminal escape sequences in the file cannot reach the console through the warning.
 
 SarifMark is written for SARIF 2.1.0 (`SupportedVersion`). Other versions are read anyway,
 because the properties SarifMark uses are largely unchanged, so a mismatch is a warning rather

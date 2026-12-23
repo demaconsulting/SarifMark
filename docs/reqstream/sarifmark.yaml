@@ -484,8 +484,8 @@ sections:
           space.
         justification: >-
           SARIF text is plain text, but the report is Markdown. Type names such as
-          IReadOnlyList<Double> would be dropped as HTML, file names such as
-          __init__.py would be shown in bold, and rule IDs or messages could form
+          `IReadOnlyList<Double>` would be dropped as HTML, file names such as
+          `__init__.py` would be shown in bold, and rule IDs or messages could form
           links, emphasis, or lists. Escaping the text keeps the report faithful to
           the analysis results, and keeping each finding on one line keeps the report
           layout intact.

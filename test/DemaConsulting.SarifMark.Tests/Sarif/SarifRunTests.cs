@@ -480,6 +480,24 @@ public class SarifRunTests
     }
 
     /// <summary>
+    ///     Test that each ampersand in an absolute URI that stays a link is written as the <c>&amp;amp;</c>
+    ///     entity, so renderers that decode entities in link destinations show the original URI.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUriWithAmpersand_WritesAmpersandAsEntity()
+    {
+        // Arrange - No special setup needed
+
+        // Act
+        var plain = RenderMessage("See [q](https://example.com/?a=1&b=2).");
+        var entity = RenderMessage("See [q](https://example.com/?a=1&amp;b=2).");
+
+        // Assert
+        Assert.Equal("See [q](https://example.com/?a=1&amp;b=2).", plain);
+        Assert.Equal("See [q](https://example.com/?a=1&amp;amp;b=2).", entity);
+    }
+
+    /// <summary>
     ///     Test that an image marker in front of an absolute link is escaped so the link cannot become an image.
     /// </summary>
     [Fact]
@@ -769,6 +787,21 @@ public class SarifRunTests
     }
 
     /// <summary>
+    ///     Test that every at sign in a message is escaped so that Pandoc cannot read it as a citation.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_AtSignInMessage_IsEscaped()
+    {
+        // Arrange - No special setup needed
+
+        // Act
+        var rendered = RenderMessage("See @doe99, [@doe99] and -@doe99; mail a@b.com.");
+
+        // Assert
+        Assert.Equal(@"See \@doe99, \[\@doe99\] and -\@doe99; mail a\@b.com.", rendered);
+    }
+
+    /// <summary>
     ///     Test that a location starting with a block marker (list item, quote, ordered list, or heading)
     ///     is escaped so the result line cannot become a list, quote, or heading, and that leading spaces
     ///     are removed so the line cannot become a code block.
@@ -795,6 +828,63 @@ public class SarifRunTests
             var md = run.ToMarkdown(1);
 
             // Assert: a line of the report starts with the escaped location
+            Assert.Contains("\n" + expected, md, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    ///     Test that a location starting with a Pandoc letter or Roman-numeral list marker, a parenthesized
+    ///     marker, or a citation is escaped so the result line cannot become a list or citation.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_LocationStartingWithLetterListMarker_IsEscaped()
+    {
+        // Arrange
+        (string Uri, string Expected)[] cases =
+        [
+            ("a. a.cs", @"a\. a.cs(1): "),
+            ("B.  a.cs", @"B\.  a.cs(1): "),
+            ("iv) a.cs", @"iv\) a.cs(1): "),
+            ("x.\ta.cs", "x\\.\ta.cs(1): "),
+            ("(a) a.cs", @"\(a) a.cs(1): "),
+            ("@x.cs", @"\@x.cs(1): ")
+        ];
+
+        foreach (var (uri, expected) in cases)
+        {
+            var run = new SarifRun("Tool", "1.0", [new SarifFinding("R1", "warning", "m", uri, 1)], 1);
+
+            // Act
+            var md = run.ToMarkdown(1);
+
+            // Assert: a line of the report starts with the escaped location
+            Assert.Contains("\n" + expected, md, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    ///     Test that a location starting with letters and a dot that is not followed by whitespace, such as
+    ///     an ordinary file name, is not escaped because no renderer reads it as a list marker.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_LocationWithLettersAndDotWithoutSpace_IsNotEscaped()
+    {
+        // Arrange
+        (string Uri, string Expected)[] cases =
+        [
+            ("README.md", "README.md(1): "),
+            ("a.py", "a.py(1): "),
+            ("ab.c d.cs", "ab.c d.cs(1): ")
+        ];
+
+        foreach (var (uri, expected) in cases)
+        {
+            var run = new SarifRun("Tool", "1.0", [new SarifFinding("R1", "warning", "m", uri, 1)], 1);
+
+            // Act
+            var md = run.ToMarkdown(1);
+
+            // Assert: a line of the report starts with the unchanged location
             Assert.Contains("\n" + expected, md, StringComparison.Ordinal);
         }
     }

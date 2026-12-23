@@ -43,8 +43,8 @@ The file is SARIF 2.1.0 JSON with a `version` property and a non-empty `runs` ar
 file that is not JSON, or lacks one of these, is an error ([[troubleshooting]]).
 
 A file whose `version` is not `2.1.0` is still read, but the tool prints `Warning: SARIF version 'VERSION' is not
-2.1.0; the report may be incomplete.` to standard error. The warning does not change the exit code (example:
-[[#old-version]]).
+2.1.0; the report may be incomplete.` to standard error. Control characters in VERSION are shown as `\uXXXX`. The
+warning does not change the exit code (example: [[#old-version]]).
 
 ## What is read
 
