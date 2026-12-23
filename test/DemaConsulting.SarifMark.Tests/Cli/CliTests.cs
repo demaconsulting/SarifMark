@@ -168,6 +168,34 @@ public class CliTests
     }
 
     /// <summary>
+    ///     Test that WriteWarning writes to stderr and keeps the exit code at zero.
+    /// </summary>
+    [Fact]
+    public void Cli_WriteWarning_WithMessage_KeepsExitCodeZero()
+    {
+        // Arrange
+        var originalError = Console.Error;
+        try
+        {
+            using var errWriter = new StringWriter();
+            Console.SetError(errWriter);
+
+            // Act
+            using var context = Context.Create([]);
+            context.WriteWarning("Warning: test warning message");
+            var output = errWriter.ToString();
+
+            // Assert
+            Assert.Equal(0, context.ExitCode);
+            Assert.Contains("Warning: test warning message", output);
+        }
+        finally
+        {
+            Console.SetError(originalError);
+        }
+    }
+
+    /// <summary>
     ///     Test that unknown arguments are rejected by throwing ArgumentException.
     /// </summary>
     [Fact]

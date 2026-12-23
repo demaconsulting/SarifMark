@@ -176,6 +176,23 @@ sections:
           - Program_Main_ExcludeAndEnforce_ExcludedFindingsDoNotTriggerEnforcement
           - Program_Main_ExcludeFlag_PrintsExcludedCountSummary
 
+      - id: SarifMark-System-SarifVersionWarning
+        title: >-
+          The tool shall print a warning, and continue without failing, when the SARIF
+          file declares a version other than 2.1.0.
+        tags: [system]
+        justification: >-
+          Files from older or newer SARIF versions usually share the layout the tool
+          reads, so rejecting them would block users needlessly, while reading them
+          silently could hide an incomplete report. A warning that does not change the
+          exit code tells the user without breaking the pipeline.
+        children:
+          - SarifMark-Program-SarifWarnings
+          - SarifMark-Sarif-VersionWarning
+          - SarifMark-Cli-WriteWarning
+        tests:
+          - SarifMark_NonStandardSarifVersion_WarnsAndGeneratesReport
+
       - id: SarifMark-System-Silent
         title: The tool shall support silent mode to suppress console output.
         tags: [system]
@@ -460,3 +477,20 @@ sections:
           - SarifMark-Sarif-EmbeddedLinks
         tests:
           - SarifMark_EmbeddedLinks_ResolvedToRelatedLocationInReport
+      - id: SarifMark-Report-LiteralText
+        title: >-
+          The tool shall write text taken from the SARIF file to the report so that
+          Markdown renderers display it as written, with each line break shown as a
+          space.
+        justification: >-
+          SARIF text is plain text, but the report is Markdown. Type names such as
+          IReadOnlyList<Double> would be dropped as HTML, file names such as
+          __init__.py would be shown in bold, and rule IDs or messages could form
+          links, emphasis, or lists. Escaping the text keeps the report faithful to
+          the analysis results, and keeping each finding on one line keeps the report
+          layout intact.
+        tags: [system]
+        children:
+          - SarifMark-Sarif-MarkdownEscaping
+        tests:
+          - SarifMark_MarkdownCharacters_RenderLiterallyInReport

@@ -121,6 +121,17 @@ This scenario is tested by `Context_WriteError_WritesToErrorAndSetsExitCode`.
 **Context_WriteError_WithLogFile_WritesToLog**: Call `WriteError` with a log file open; assert the error text is
 written to the log regardless of silent mode.
 This scenario is tested by `Context_WriteError_WithLogFile_WritesToLog`.
+**Context_WriteWarning_WritesToErrorWithoutSettingExitCode**: Call `WriteWarning`; assert the message is written to
+stderr and not to stdout, and the exit code stays 0.
+This scenario is tested by `Context_WriteWarning_WritesToErrorWithoutSettingExitCode`.
+
+**Context_WriteWarning_SilentMode_DoesNotWriteToConsole**: Call `WriteWarning` with `--silent`; assert nothing is
+written to stderr and the exit code stays 0.
+This scenario is tested by `Context_WriteWarning_SilentMode_DoesNotWriteToConsole`.
+
+**Context_WriteWarning_WithLogFile_WritesToLog**: Call `WriteWarning` with `--silent` and a log file open; assert the
+warning text is written to the log file.
+This scenario is tested by `Context_WriteWarning_WithLogFile_WritesToLog`.
 
 **Context_ExitCode_StartsAtZero_ChangesToOneAfterError**: Verify exit code is 0 initially and becomes 1 after
 `WriteError` is called.

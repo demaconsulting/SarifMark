@@ -300,6 +300,71 @@ public class ProgramTests
     }
 
     /// <summary>
+    ///     Test that Main writes a warning to stderr for a SARIF file that declares a version other than
+    ///     2.1.0, still processes the file, and returns zero.
+    /// </summary>
+    [Fact]
+    public void Program_Main_NonStandardSarifVersion_WritesWarningAndReturnsZero()
+    {
+        // Arrange
+        var sarifFile = Path.Combine(AppContext.BaseDirectory, "TestData", "old-version.sarif");
+        var originalOut = Console.Out;
+        var originalError = Console.Error;
+        try
+        {
+            using var outWriter = new StringWriter();
+            using var errWriter = new StringWriter();
+            Console.SetOut(outWriter);
+            Console.SetError(errWriter);
+
+            // Act
+            var result = Program.Main(["--sarif", sarifFile]);
+
+            // Assert
+            Assert.Equal(0, result);
+            Assert.Contains("Warning: SARIF version '2.0.0' is not 2.1.0", errWriter.ToString());
+            Assert.Contains("Tool: OldTool 1.0.0", outWriter.ToString());
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+            Console.SetError(originalError);
+        }
+    }
+
+    /// <summary>
+    ///     Test that Main writes no warning for a SARIF 2.1.0 file.
+    /// </summary>
+    [Fact]
+    public void Program_Main_SarifVersion210_WritesNoWarning()
+    {
+        // Arrange
+        var sarifFile = Path.Combine(AppContext.BaseDirectory, "TestData", "sample.sarif");
+        var originalOut = Console.Out;
+        var originalError = Console.Error;
+        try
+        {
+            using var outWriter = new StringWriter();
+            using var errWriter = new StringWriter();
+            Console.SetOut(outWriter);
+            Console.SetError(errWriter);
+
+            // Act
+            var result = Program.Main(["--sarif", sarifFile]);
+
+            // Assert
+            Assert.Equal(0, result);
+            Assert.DoesNotContain("Warning:", errWriter.ToString());
+            Assert.DoesNotContain("Warning:", outWriter.ToString());
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+            Console.SetError(originalError);
+        }
+    }
+
+    /// <summary>
     ///     Test that Main with report file creates the report.
     /// </summary>
     [Fact]

@@ -316,3 +316,34 @@ sections:
                   - SarifResults_Read_RelatedLocations_KeepsIdentifiableEntries
                   - SarifResults_Read_NoRelatedLocations_RelatedLocationsEmpty
                   - SarifResults_Read_SameFileTwice_FindingsCompareEqual
+
+              - id: SarifMark-SarifResults-VersionWarning
+                title: >-
+                  The SarifResults unit shall read a SARIF file whose version is not the
+                  string 2.1.0, report a warning naming the declared version, and keep that
+                  warning when findings are excluded.
+                justification: >-
+                  The properties SarifMark reads are largely unchanged between SARIF
+                  versions, so the file is still useful, but a version mismatch may leave
+                  the report incomplete. Reporting it as a warning (rather than an error)
+                  lets the caller tell the user without failing the run, and a missing
+                  version remains an error.
+                tags: [internal]
+                tests:
+                  - SarifResults_Read_NonStandardVersion_ReportsWarning
+                  - SarifResults_Read_NonStringVersion_ReportsWarning
+                  - SarifResults_Read_Version210_ReportsNoWarnings
+                  - SarifResults_Exclude_PreservesWarnings
+
+              - id: SarifMark-SarifResults-MultiRunHeadingEscaping
+                title: >-
+                  The SarifResults unit shall escape the tool name in the default numbered
+                  heading of each run of a multi-run report, and write a custom heading as
+                  supplied.
+                justification: >-
+                  The tool name comes from the SARIF file and must render as written, while
+                  the custom heading is the user's own Markdown text.
+                tags: [internal]
+                tests:
+                  - SarifResults_ToMarkdown_MultipleRunsToolNameWithMarkdown_EscapesDefaultHeadings
+                  - SarifResults_ToMarkdown_MultipleRunsCustomHeading_WrittenAsSupplied

@@ -465,6 +465,39 @@ internal sealed class Context : IDisposable
     }
 
     /// <summary>
+    ///     Writes a warning message to the error console and log file (if logging is enabled).
+    /// </summary>
+    /// <param name="message">The warning message to write, including any "Warning:" prefix.</param>
+    /// <remarks>
+    ///     A warning tells the user about something that may make the output incomplete without failing
+    ///     the run, so unlike <see cref="WriteError"/> this method never changes <see cref="ExitCode"/>.
+    ///     The message goes to stderr (in yellow) rather than stdout so that it stays visible when stdout
+    ///     is redirected and appears next to errors in build logs. It is suppressed on the console by
+    ///     <see cref="Silent"/> but always written to the log file. This method is not safe for concurrent
+    ///     use because it temporarily modifies <see cref="Console.ForegroundColor"/>.
+    /// </remarks>
+    public void WriteWarning(string message)
+    {
+        // Write to error console unless silent mode is enabled
+        if (!Silent)
+        {
+            var previousColor = Console.ForegroundColor;
+            try
+            {
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.Error.WriteLine(message);
+            }
+            finally
+            {
+                Console.ForegroundColor = previousColor;
+            }
+        }
+
+        // Write to log file if logging is enabled
+        _logWriter?.WriteLine(message);
+    }
+
+    /// <summary>
     ///     Disposes resources used by the Context.
     /// </summary>
     public void Dispose()

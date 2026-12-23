@@ -94,14 +94,18 @@ creation of the folder of every output file before it is written.
   `version` string property and a non-empty `runs` array. Each run must contain a
   `tool.driver` object.
 - *Constraints*: File must exist and must be valid JSON. Missing required SARIF properties
-  produce `InvalidOperationException` with a descriptive message.
+  produce `InvalidOperationException` with a descriptive message. A `version` other than
+  `2.1.0` is not an error: the file is read, and `Warning: SARIF version 'V' is not 2.1.0; the
+  report may be incomplete.` is printed to stderr through `Context.WriteWarning` without
+  changing the exit code.
 
 **Markdown Report Output**: The markdown report files written by the analysis mode.
 
 - *Type*: File
 - *Role*: Provider (the tool writes the file to disk)
 - *Contract*: Writes a UTF-8 markdown file containing a heading, tool attribution, file
-  count, issue count, and one line per finding in compiler-style format.
+  count, issue count, and one line per finding in compiler-style format. Text taken from the
+  SARIF file is escaped so that Markdown renderers show it as written (see *Report Format*).
 - *Constraints*: The folder of the file is created when it does not exist. A folder that
   cannot be created, or a file that cannot be written, is reported through `Context.WriteError`
   and causes exit code 1.
@@ -162,7 +166,9 @@ The primary analysis data flow from SARIF input to markdown output:
 4. `Program.Run` evaluates flags in priority order (version → help → validate → analysis).
 5. In analysis mode, `SarifResults.Read` validates the file path, parses the JSON, validates
    the SARIF structure, and constructs an immutable graph of `SarifRun` and `SarifFinding`
-   records.
+   records. Warnings found while reading, such as a SARIF version other than 2.1.0, are
+   returned in `SarifResults.Warnings`, and `Program` prints each through
+   `Context.WriteWarning` without changing the exit code.
 6. If `--exclude` glob patterns were supplied, `SarifResults.Exclude` removes findings whose
    `Uri` matches any of the patterns before enforcement or report generation.
 7. `SarifResults.ToMarkdown` traverses the record graph and produces a UTF-8 markdown string.
@@ -178,7 +184,7 @@ analysis flow end-to-end using a mock SARIF file and verifies the output.
 ## Design Constraints
 
 - Platform: targets .NET 10 and 11 on Windows, Linux, and macOS.
-- Input format: SARIF 2.1.0 JSON only.
+- Input format: SARIF 2.1.0 JSON. A file declaring another SARIF version is read with a warning.
 - Output format: UTF-8 Markdown for reports; TRX or JUnit XML for validation results.
 - No external process invocations at runtime.
 - No network access at runtime.
@@ -210,6 +216,11 @@ Errors are handled at three levels:
    write a crash report and return a non-zero exit code, so it surfaces as an unhandled error and
    aids debugging.
 
+Warnings are not errors: a condition that may make the report incomplete but does not stop the
+run, such as a SARIF version other than 2.1.0, is written to stderr as `Warning: {message}`
+through `Context.WriteWarning` (hidden by `--silent`, kept in the `--log` file) and leaves the
+exit code unchanged.
+
 Only the expected failures above represent user-facing error conditions. All other exception types indicate programming
 errors that should not be silently swallowed. See the unit-level Error Handling sections in the *Program*, *Context*,
 *SarifResults*, and *Validation* unit design documents for per-subsystem error-handling detail.
@@ -227,9 +238,9 @@ already ends with a trailing newline).
 Each run section contains the following elements in order:
 
 **Heading line**: A markdown heading at the configured depth (`#` × `depth`),
-followed by either the custom heading text (when `--heading` is supplied) or the
-default `"[ToolName] Analysis"` label. For multi-run SARIF files each heading is
-suffixed with `" (#N)"` where `N` is the 1-based run index.
+followed by either the custom heading text (when `--heading` is supplied, written as
+given) or the default `"[ToolName] Analysis"` label (tool name escaped). For multi-run SARIF
+files each heading is suffixed with `" (#N)"` where `N` is the 1-based run index.
 
 **Tool attribution line**: `"**Tool:** ToolName ToolVersion"` on its own line,
 where `ToolName` and `ToolVersion` are taken from the SARIF `tool.driver` object.
@@ -244,8 +255,9 @@ where `ToolName` and `ToolVersion` are taken from the SARIF `tool.driver` object
 `"Found N issues"` reflecting the number of non-suppressed results in that run.
 
 **Result lines**: One line per non-suppressed finding in the form
-`"location: severity [ruleId] message  "` (two trailing spaces as a markdown hard
-line break). The location prefix follows these rules:
+`"location: severity \[ruleId\] message  "` (two trailing spaces as a markdown hard
+line break), which renders as `location: severity [ruleId] message`. The location prefix
+follows these rules:
 
 - `"(no location)"` — when the result URI is null, empty, or whitespace
 - `"uri"` — when the URI is set but no start line is present
@@ -258,8 +270,17 @@ locations becomes `text (location)` using the same location format as above (for
 location keeps only `text`; an absolute `http`, `https`, `ftp` or `mailto` URI stays a Markdown
 link; any other URI is shown as `text (` followed by the URI in a code span and `)`. Literal
 square brackets (including SARIF `\[` and `\]` escapes) are written as `\[` and `\]`. The report
-therefore never contains a Markdown link whose target does not exist. Message text without
-square brackets is written unchanged.
+therefore never contains a Markdown link whose target does not exist.
+
+**Literal text**: All text taken from the SARIF file (tool name and version, location,
+severity, rule ID, message, link text, and related locations) is written by
+`SarifRun.EscapeMarkdown` with a backslash before each Markdown-significant character
+(``\ ` * _ { } [ ] < > # | ~ ^ $ & !``, and a block marker at the start of a line), so
+that CommonMark, GitHub, and Pandoc renderers show it exactly as written; for example
+`IReadOnlyList<Double>` is written `IReadOnlyList\<Double\>` and `__init__.py` is written
+`\_\_init\_\_.py`. Each line break in SARIF text is written as a space, so every finding stays
+on one line. Link destinations and code spans are not backslash-escaped. The custom heading is
+the user's own text and is written as given.
 
 Suppressed results — those whose SARIF `suppressions` array is non-empty — are
 excluded from the count and do not appear as result lines.

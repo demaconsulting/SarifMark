@@ -129,6 +129,21 @@ sections:
               - SarifMark-Context-ExitCode
             tests:
               - Cli_WriteError_WithMessage_SetsExitCodeToOne
+          - id: SarifMark-Cli-WriteWarning
+            title: >-
+              The CLI shall write warning messages to the standard error stream without
+              changing the exit code.
+            justification: >-
+              Warnings are diagnostics, so they belong on stderr with errors, where they
+              stay visible when standard output is redirected. They describe conditions
+              that do not stop the run, so they must not cause a failing exit code.
+            tags: [public]
+            children:
+              - SarifMark-Context-WriteWarning-Stderr
+              - SarifMark-Context-WriteWarning-Log
+              - SarifMark-Context-WriteWarning-ExitCode
+            tests:
+              - Cli_WriteWarning_WithMessage_KeepsExitCodeZero
 
           - id: SarifMark-Cli-InvalidArgs
             title: The CLI shall reject unknown command-line arguments.

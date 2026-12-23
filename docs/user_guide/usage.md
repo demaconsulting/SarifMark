@@ -75,6 +75,10 @@ sarifmark --sarif codeql-results.sarif --report quality-report.md
 sarifmark --sarif analysis.sarif --report report.md --heading "Security Analysis Results"
 ```
 
+The heading is written to the report exactly as given, so it can use Markdown formatting such as
+`--heading "Results for *main*"`. The default heading, `[ToolName] Analysis`, comes from the SARIF file and is
+escaped like other SARIF text (see *Special Characters*).
+
 ### Adjust Header Depth
 
 Use `--depth` when embedding the report inside a larger document that already has top-level headings:
@@ -199,6 +203,23 @@ Generated markdown reports include the following sections for each run in the SA
 - **Summary**: A total count of issues found.
 - **Issue Details**: For each finding — file location, line number, severity, rule ID, and message.
 
+### Special Characters
+
+SarifMark shows text from the SARIF file exactly as it is written. Tool names and versions, file locations,
+severities, rule IDs, messages, and link text are written with a backslash before each character that has a meaning
+in Markdown: ``\ ` * _ { } [ ] < > # | ~ ^ $ & !``, plus a list or heading marker at the start of a line. A
+renderer such as GitHub or Pandoc then shows `IReadOnlyList<Double>` and `__init__.py` unchanged, instead of dropping
+the `<Double>` as HTML or showing `init` in bold. The raw Markdown therefore contains backslashes, for example:
+
+```markdown
+src/pkg/\_\_init\_\_.py(3): warning \[py/unused-import\] Import of 'os' is not used.
+```
+
+A line break in a SARIF message is written as a space, so each finding stays on one line. Other punctuation, such as
+`-`, `.`, `/`, `(`, and `)`, is left as is so that paths and rule IDs stay readable. Some renderer features that only
+change typography are not suppressed, such as Pandoc's smart punctuation (`--` shown as a dash) and GitHub emoji
+codes such as `:warning:`.
+
 ### Links in Messages
 
 SARIF messages can embed links written `[text](target)`. The target is either the `id` of one of the result's
@@ -213,8 +234,22 @@ exist (a link checker such as PrintMark `--strict` would reject it):
 - `\[` or `\]` is a literal bracket.
 
 Square brackets in message text are written with a backslash (`\[`, `\]`) in the Markdown, which displays them
-unchanged but stops them from being read as links. A relative URI is not turned into a link because it would point
-into whatever document the report is later included in, where its target does not exist.
+unchanged but stops them from being read as links, and link text is escaped like other text. A URI shown as code is
+not escaped, because code is always displayed as written. A relative URI is not turned into a link because it would
+point into whatever document the report is later included in, where its target does not exist.
+
+## SARIF Versions
+
+SarifMark is written for SARIF 2.1.0. A file that declares another version is still read, because most versions
+share the parts SarifMark uses, but SarifMark prints a warning to standard error:
+
+```text
+Warning: SARIF version '2.0.0' is not 2.1.0; the report may be incomplete.
+```
+
+The warning does not change the exit code. Like errors, it is hidden by `--silent` and kept in the `--log` file. A
+file without a `version` property, without a non-empty `runs` array, or without `tool.driver` in a run is still an
+error.
 
 ## Exit Codes
 

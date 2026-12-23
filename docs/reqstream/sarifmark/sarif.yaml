@@ -158,8 +158,39 @@ sections:
             tags: [public]
             children:
               - SarifMark-SarifRun-EmbeddedLinks
-              - SarifMark-SarifRun-MessageEscaping
               - SarifMark-SarifFinding-RelatedLocations
               - SarifMark-SarifResults-ParseRelatedLocations
             tests:
               - Sarif_GenerateReport_EmbeddedLinks_ResolvesRelatedLocations
+
+          - id: SarifMark-Sarif-MarkdownEscaping
+            title: >-
+              The tool shall write all text taken from the SARIF file to the Markdown
+              report so that it renders as written, on one line per finding.
+            justification: >-
+              Tool names, locations, rule IDs, levels, and messages are plain text in
+              SARIF. Characters such as _, *, <, and [ would otherwise be rendered as
+              emphasis, HTML, or links, changing or hiding the findings, and a line
+              break in a message would break the one-line-per-finding layout.
+            tags: [public]
+            children:
+              - SarifMark-SarifRun-TextEscaping
+              - SarifMark-SarifRun-SingleLineFindings
+              - SarifMark-SarifRun-CustomHeadingAsSupplied
+              - SarifMark-SarifResults-MultiRunHeadingEscaping
+            tests:
+              - Sarif_GenerateReport_MarkdownCharacters_RenderLiterally
+
+          - id: SarifMark-Sarif-VersionWarning
+            title: >-
+              The tool shall read a SARIF file that declares a version other than 2.1.0
+              and report a warning that names the declared version.
+            justification: >-
+              Most SARIF versions share the properties the tool reads, so the file is
+              still useful, but the user needs to know that the report may be
+              incomplete.
+            tags: [public]
+            children:
+              - SarifMark-SarifResults-VersionWarning
+            tests:
+              - Sarif_Read_NonStandardVersion_ReportsWarning

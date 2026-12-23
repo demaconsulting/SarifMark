@@ -83,6 +83,20 @@ and calls `OpenLogFile` when a log path was specified.
 - *Postconditions*: `ExitCode` is `1`; `message` has been written to `Console.Error`
   in red (unless `Silent`) and to the log `StreamWriter` (if open).
 
+**WriteWarning**: Writes a warning message without changing the exit code.
+
+- *Parameters*: `string message` — warning text to write, including any `Warning:` prefix
+- *Returns*: `void`
+- *Preconditions*: None.
+- *Postconditions*: `ExitCode` is unchanged; `message` has been written to `Console.Error`
+  in yellow (unless `Silent`) and to the log `StreamWriter` (if open).
+
+A warning tells the user about a condition that may make the output incomplete but does not
+stop the run, such as a SARIF version other than 2.1.0. It goes to stderr rather than stdout,
+so it stays visible when standard output is redirected and appears next to errors in build
+logs, and unlike `WriteError` it does not set the exit code. Like `WriteError`, it is not safe
+for concurrent use because it temporarily changes `Console.ForegroundColor`.
+
 **Dispose**: Releases the log file handle.
 
 - *Parameters*: None.

@@ -192,6 +192,17 @@ a matching related location; assert exit code is 0, the report line contains the
 location in `file(line)` form, and the report contains no `](1)`, confirming the defect reported in issue 194 is fixed
 end-to-end through the compiled binary.
 This scenario is tested by `SarifMark_EmbeddedLinks_ResolvedToRelatedLocationInReport`.
+**SarifMark_MarkdownCharacters_RenderLiterallyInReport**: Invoke the tool with `--sarif markdown-characters.sarif
+--report {path}`; assert exit code is 0 and the report contains `IReadOnlyList\<Double\>` with the related location
+resolved, the escaped `\_\_init\_\_.py` location, the escaped rule ID and message, and the multi-line message on one
+line, confirming that SARIF text renders literally end-to-end through the compiled binary.
+This scenario is tested by `SarifMark_MarkdownCharacters_RenderLiterallyInReport`.
+
+**SarifMark_NonStandardSarifVersion_WarnsAndGeneratesReport**: Invoke the tool with `--sarif old-version.sarif
+--report {path}`, where the file declares SARIF version `2.0.0`; assert exit code is 0, the output contains
+`Warning: SARIF version '2.0.0' is not 2.1.0; the report may be incomplete.`, and the report is written with the
+finding, confirming that another SARIF version is read with a warning and without failing.
+This scenario is tested by `SarifMark_NonStandardSarifVersion_WarnsAndGeneratesReport`.
 
 **SarifMark_ValidateResultsParameter_WritesResultsFile**: Invoke the tool with `--validate --results {path.trx}`;
 assert exit code is 0 and the TRX results file is created and contains a `<TestRun` element, confirming that the

@@ -175,6 +175,18 @@ sections:
             tags: [internal]
             tests:
               - Program_Main_ValidSarifFile_ProcessesSuccessfully
+          - id: SarifMark-Program-SarifWarnings
+            title: >-
+              The Program unit shall write each warning found while reading the SARIF
+              file as a `Warning:` line without changing the exit code.
+            justification: >-
+              Warnings, such as a SARIF version other than 2.1.0, tell the user that the
+              report may be incomplete, but the file was read and the run is still useful,
+              so the pipeline must not fail because of them.
+            tags: [internal]
+            tests:
+              - Program_Main_NonStandardSarifVersion_WritesWarningAndReturnsZero
+              - Program_Main_SarifVersion210_WritesNoWarning
 
           - id: SarifMark-Program-EnforcementCheck
             title: The Program unit shall signal failure when enforcement mode is active and issues are found.

@@ -553,11 +553,96 @@ public class IntegrationTests
 
             var reportContent = File.ReadAllText(reportFile);
             Assert.Contains(
-                "[cs/linq/missed-where] This foreach loop implicitly filters its target sequence " +
+                "\\[cs/linq/missed-where\\] This foreach loop implicitly filters its target sequence " +
                 "(test/Project.Tests/Utilities/UtilitiesSubsystemTests.cs(142)) - " +
                 "consider filtering the sequence explicitly using '.Where(...)'.",
                 reportContent);
             Assert.DoesNotContain("](1)", reportContent);
+        }
+        finally
+        {
+            // Clean up the temporary report file
+            if (File.Exists(reportFile))
+            {
+                File.Delete(reportFile);
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Test that text from the SARIF file containing Markdown characters is written to the report by
+    ///     the compiled binary so that it renders literally, with related locations resolved and a
+    ///     multi-line message kept on one line.
+    /// </summary>
+    [Fact]
+    public void SarifMark_MarkdownCharacters_RenderLiterallyInReport()
+    {
+        // Arrange
+        var sarifFile = PathHelpers.SafePathCombine(_testDataPath, "markdown-characters.sarif");
+        Assert.True(File.Exists(sarifFile), $"Test SARIF file not found at {sarifFile}");
+
+        var reportFile = PathHelpers.SafePathCombine(Path.GetTempPath(), $"test-markdown-characters-report-{Guid.NewGuid()}.md");
+
+        try
+        {
+            // Act
+            var exitCode = Runner.Run(
+                out _,
+                "dotnet",
+                _dllPath,
+                "--sarif", sarifFile,
+                "--report", reportFile);
+
+            // Assert
+            Assert.Equal(0, exitCode);
+            Assert.True(File.Exists(reportFile), "Report file was not created");
+
+            var reportContent = File.ReadAllText(reportFile);
+            Assert.Contains(
+                @"to IReadOnlyList\<Double\> (src/Rendering/ClassRenderer.Members.cs(20)) - the conversion can be done implicitly.",
+                reportContent);
+            Assert.Contains(@"src/pkg/\_\_init\_\_.py(3): warning \[py/unused-import\]", reportContent);
+            Assert.Contains(@"\[custom/\<rule\>\*\_name\_\|\#1\] Use \*emphasis\* and \_\_bold\_\_ sparingly.", reportContent);
+            Assert.Contains(@"\[py/multi-line\] First line. Second line. Third line.  ", reportContent);
+        }
+        finally
+        {
+            // Clean up the temporary report file
+            if (File.Exists(reportFile))
+            {
+                File.Delete(reportFile);
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Test that a SARIF file declaring a version other than 2.1.0 produces a warning, a report, and
+    ///     a zero exit code when run through the compiled binary.
+    /// </summary>
+    [Fact]
+    public void SarifMark_NonStandardSarifVersion_WarnsAndGeneratesReport()
+    {
+        // Arrange
+        var sarifFile = PathHelpers.SafePathCombine(_testDataPath, "old-version.sarif");
+        Assert.True(File.Exists(sarifFile), $"Test SARIF file not found at {sarifFile}");
+
+        var reportFile = PathHelpers.SafePathCombine(Path.GetTempPath(), $"test-old-version-report-{Guid.NewGuid()}.md");
+
+        try
+        {
+            // Act
+            var exitCode = Runner.Run(
+                out var output,
+                "dotnet",
+                _dllPath,
+                "--sarif", sarifFile,
+                "--report", reportFile);
+
+            // Assert
+            Assert.Equal(0, exitCode);
+            Assert.Contains("Warning: SARIF version '2.0.0' is not 2.1.0; the report may be incomplete.", output);
+            Assert.True(File.Exists(reportFile), "Report file was not created");
+            Assert.Contains("Found 1 issue", File.ReadAllText(reportFile));
         }
         finally
         {

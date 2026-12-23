@@ -31,8 +31,19 @@ contains three units:
   validates SARIF structure, and returns a `SarifResults` record containing one or more
   `SarifRun` records, each containing zero or more `SarifFinding` records.
 - *Constraints*: `filePath` must be non-null, non-empty, and refer to an existing file.
-  The file must be valid JSON conforming to SARIF 2.1.0. Violations produce
-  `ArgumentException`, `FileNotFoundException`, or `InvalidOperationException`.
+  The file must be valid JSON with a `version` property, a non-empty `runs` array, and a
+  `tool.driver` in each run. Violations produce `ArgumentException`, `FileNotFoundException`,
+  or `InvalidOperationException`. A `version` other than `2.1.0` is read normally and
+  reported in `SarifResults.Warnings`.
+
+**SarifResults.Warnings**: Warnings found while reading the file.
+
+- *Type*: In-process .NET instance property
+- *Role*: Provider
+- *Contract*: Returns the warnings in the order they were found, each a complete sentence
+  without a `Warning:` prefix; empty when there are none. Kept by `Exclude`.
+- *Constraints*: None. The subsystem does not print warnings; the caller decides how to show
+  them, which keeps the subsystem free of any dependency on `Cli`.
 
 **SarifResults.ToMarkdown**: Generates a markdown string from the loaded results.
 
@@ -40,7 +51,8 @@ contains three units:
 - *Role*: Provider
 - *Contract*: Accepts `int depth` (1–6) and optional `string? heading`; returns a
   UTF-8 markdown string. For single-run files, delegates to `SarifRun.ToMarkdown`.
-  For multi-run files, concatenates indexed run reports.
+  For multi-run files, concatenates indexed run reports. All text taken from the SARIF
+  file is escaped so that it renders as written; the custom heading is written as supplied.
 - *Constraints*: `depth` must be between 1 and 6 inclusive; violations throw
   `ArgumentOutOfRangeException`.
 
@@ -69,7 +81,8 @@ The SARIF reading and reporting pipeline flows through the three units in sequen
    to `JsonDocument.Parse` for JSON parsing (any `JsonException` is translated to
    `InvalidOperationException`).
 3. `ValidateSarifStructure` verifies the presence of `version` and a non-empty `runs`
-   array, returning the runs JSON element.
+   array, returning the runs JSON element. `CheckVersion` then adds a warning to
+   `Warnings` when `version` is not the string `2.1.0`; the file is still read.
 4. For each run element, `ExtractToolInformation`, `ParseResults`, and `ExtractFileCount`
    produce a `SarifRun` record. `ParseResults` uses `IsSuppressed` to filter suppressed
    results before constructing `SarifFinding` records, each carrying the identifiable
@@ -82,5 +95,7 @@ The SARIF reading and reporting pipeline flows through the three units in sequen
    `SarifRun.FormatMessage` rewrites links embedded in message text (`[text](n)`, SARIF 2.1.0
    §3.11.6) so the report never contains a Markdown link to a nonexistent target: an integer
    target is resolved to the related location it names (shown as plain text in the report's own
-   location format), and URI targets are kept as links only when absolute and web-style — see
-   *SarifRun* design.
+   location format), and URI targets are kept as links only when absolute and web-style. All
+   text taken from the SARIF file (tool name and version, locations, levels, rule IDs, messages,
+   and link text) is escaped by `SarifRun.EscapeMarkdown` so that it renders as written, with
+   each line break written as a space — see *SarifRun* design.
