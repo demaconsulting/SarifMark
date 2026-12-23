@@ -321,7 +321,7 @@ sections:
                 title: >-
                   The SarifResults unit shall read a SARIF file whose version is not the
                   string 2.1.0, report a warning naming the declared version, with each
-                  control character in the declared version shown as a \uXXXX escape, and
+                  control character in the declared version shown as a `\uXXXX` escape, and
                   keep that warning when findings are excluded.
                 justification: >-
                   The properties SarifMark reads are largely unchanged between SARIF
