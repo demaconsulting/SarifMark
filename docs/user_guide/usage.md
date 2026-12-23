@@ -75,6 +75,10 @@ sarifmark --sarif codeql-results.sarif --report quality-report.md
 sarifmark --sarif analysis.sarif --report report.md --heading "Security Analysis Results"
 ```
 
+The heading is written to the report exactly as given, so it can use Markdown formatting such as
+`--heading "Results for *main*"`. The default heading, `[ToolName] Analysis`, comes from the SARIF file and is
+escaped like other SARIF text (see *Special Characters*).
+
 ### Adjust Header Depth
 
 Use `--depth` when embedding the report inside a larger document that already has top-level headings:
@@ -199,6 +203,28 @@ Generated markdown reports include the following sections for each run in the SA
 - **Summary**: A total count of issues found.
 - **Issue Details**: For each finding — file location, line number, severity, rule ID, and message.
 
+### Special Characters
+
+SarifMark shows text from the SARIF file as it is written. Tool names and versions, file locations,
+severities, rule IDs, messages, and link text are written with a backslash before each character that has a meaning
+in Markdown: ``\ ` * _ { } [ ] < > # | ~ ^ $ & ! @``, plus a list or heading marker at the start of a line (including
+Pandoc letter list markers such as `a.` or `iv)`). A renderer such as GitHub or Pandoc then shows
+`IReadOnlyList<Double>` and `__init__.py` unchanged, instead of dropping the `<Double>` as HTML or showing `init` in
+bold, and does not read `@name` as a Pandoc citation. The raw Markdown therefore contains backslashes, for example:
+
+```markdown
+src/pkg/\_\_init\_\_.py(3): warning \[py/unused-import\] Import of 'os' is not used.
+```
+
+A line break in a SARIF message is written as a space, so each finding stays on one line. Other punctuation, such as
+`-`, `.`, `/`, `(`, and `)`, is left as is so that paths and rule IDs stay readable.
+
+Known limitations: some renderer features are not prevented, so the rendered text can differ from the SARIF text.
+Pandoc's smart punctuation shows `--` as a dash, `...` as an ellipsis, and straight quotes as curly quotes. GitHub
+replaces emoji codes such as `:warning:` with an emoji and turns `@mentions`, issue references such as `#12`, and bare
+URLs or e-mail addresses into links. The characters are still written with a backslash where they are in the list
+above, but GitHub may still apply these features.
+
 ### Links in Messages
 
 SARIF messages can embed links written `[text](target)`. The target is either the `id` of one of the result's
@@ -208,13 +234,29 @@ exist (a link checker such as PrintMark `--strict` would reject it):
 - `[text](1)` when `relatedLocations` has `id` 1 becomes `text (src/File.cs(142))`: the location, in the same format
   as the finding's own location.
 - `[text](1)` when there is no such related location becomes `text`.
-- `[text](https://example.com/page)` (also `http`, `ftp`, `mailto`) stays a real link.
+- `[text](https://example.com/page)` (also `http`, `ftp`, `mailto`) stays a real link to the same URI. An `&` in the
+  URI is written as `&amp;` in the Markdown, which renderers show as `&`.
 - `[text](docs/page.md)` or any other URI becomes ``text (`docs/page.md`)``: the URI is shown as code, not a link.
 - `\[` or `\]` is a literal bracket.
 
 Square brackets in message text are written with a backslash (`\[`, `\]`) in the Markdown, which displays them
-unchanged but stops them from being read as links. A relative URI is not turned into a link because it would point
-into whatever document the report is later included in, where its target does not exist.
+unchanged but stops them from being read as links, and link text is escaped like other text. A URI shown as code is
+not escaped, because code is always displayed as written. A relative URI is not turned into a link because it would
+point into whatever document the report is later included in, where its target does not exist.
+
+## SARIF Versions
+
+SarifMark is written for SARIF 2.1.0. A file that declares another version is still read, because most versions
+share the parts SarifMark uses, but SarifMark prints a warning to standard error:
+
+```text
+Warning: SARIF version '2.0.0' is not 2.1.0; the report may be incomplete.
+```
+
+The warning does not change the exit code. Like errors, it is hidden by `--silent` and kept in the `--log` file. A
+file without a `version` property, without a non-empty `runs` array, or without `tool.driver` in a run is still an
+error. Control characters in the declared version, such as an escape character, are shown in the warning as a
+`\uXXXX` code, for example `\u001B`, so that they cannot change the terminal display.
 
 ## Exit Codes
 

@@ -43,6 +43,23 @@ This scenario is tested by `SarifResults_Read_InvalidJson_ThrowsInvalidOperation
 **SarifResults_Read_MissingVersion_ThrowsInvalidOperationException**: Pass SARIF missing the required `version`
 field; assert `InvalidOperationException` is thrown.
 This scenario is tested by `SarifResults_Read_MissingVersion_ThrowsInvalidOperationException`.
+**SarifResults_Read_NonStandardVersion_ReportsWarning**: Pass otherwise valid SARIF that declares version `2.0.0`;
+assert the run and its finding are read and `Warnings` holds exactly
+`SARIF version '2.0.0' is not 2.1.0; the report may be incomplete.`
+This scenario is tested by `SarifResults_Read_NonStandardVersion_ReportsWarning`.
+
+**SarifResults_Read_NonStringVersion_ReportsWarning**: Pass SARIF whose `version` is the number `2`; assert the
+warning shows the raw JSON value `'2'`.
+This scenario is tested by `SarifResults_Read_NonStringVersion_ReportsWarning`.
+
+**SarifResults_Read_ControlCharactersInVersion_ReplacesThemInWarning**: Pass SARIF whose `version` holds an ANSI
+color sequence starting with an escape character, a bell character, and an 8-bit CSI character; assert the warning
+shows them as `\u001B`, `\u0007`, and `\u009B` and contains no control character.
+This scenario is tested by `SarifResults_Read_ControlCharactersInVersion_ReplacesThemInWarning`.
+
+**SarifResults_Read_Version210_ReportsNoWarnings**: Pass SARIF that declares version `2.1.0`; assert `Warnings` is
+empty.
+This scenario is tested by `SarifResults_Read_Version210_ReportsNoWarnings`.
 
 **SarifResults_Read_MissingRuns_ThrowsInvalidOperationException**: Pass SARIF missing the `runs` array; assert
 `InvalidOperationException` is thrown.
@@ -150,6 +167,13 @@ This scenario is tested by `SarifResults_HasIssues_NoIssues_ReturnsFalse`.
 **SarifResults_ToMarkdown_MultipleRuns_IncludesRunIndices**: Pass a multi-run SARIF; assert run index labels appear
 in the generated output.
 This scenario is tested by `SarifResults_ToMarkdown_MultipleRuns_IncludesRunIndices`.
+**SarifResults_ToMarkdown_MultipleRunsToolNameWithMarkdown_EscapesDefaultHeadings**: Call `ToMarkdown(1)` on two runs
+whose tool names contain `_`, `<`, and `>`; assert each numbered default heading shows the tool name escaped.
+This scenario is tested by `SarifResults_ToMarkdown_MultipleRunsToolNameWithMarkdown_EscapesDefaultHeadings`.
+
+**SarifResults_ToMarkdown_MultipleRunsCustomHeading_WrittenAsSupplied**: Call `ToMarkdown(1, "Scan of *main*")` on two
+runs; assert each numbered heading contains the custom heading exactly as supplied.
+This scenario is tested by `SarifResults_ToMarkdown_MultipleRunsCustomHeading_WrittenAsSupplied`.
 
 **SarifResults_ToMarkdown_Depth3_UsesCorrectHeadingLevels**: Call `ToMarkdown(3)`; assert the output uses `###`
 headings.
@@ -247,6 +271,9 @@ This scenario is tested by `SarifResults_Exclude_MultiRun_FiltersEachRunIndepend
 **SarifResults_Exclude_PreservesRunMetadata**: Call `Exclude` on a `SarifResults` with known `ToolName`,
 `ToolVersion`, and `FileCount` values; assert those values are unchanged on each resulting `SarifRun`.
 This scenario is tested by `SarifResults_Exclude_PreservesRunMetadata`.
+**SarifResults_Exclude_PreservesWarnings**: Call `Exclude` on a `SarifResults` that holds a warning; assert the
+filtered instance has the same `Warnings`.
+This scenario is tested by `SarifResults_Exclude_PreservesWarnings`.
 
 **SarifResults_Exclude_DifferentCase_StillMatches**: Call `Exclude` with a glob pattern that differs from a
 finding's `Uri` only in character case; assert the finding is removed, documenting the observed case-insensitive

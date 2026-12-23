@@ -714,6 +714,97 @@ public class ContextTests
     }
 
     /// <summary>
+    ///     Test that WriteWarning writes to the console error stream, not standard output, and leaves
+    ///     the exit code at zero.
+    /// </summary>
+    [Fact]
+    public void Context_WriteWarning_WritesToErrorWithoutSettingExitCode()
+    {
+        // Arrange
+        var originalOut = Console.Out;
+        var originalError = Console.Error;
+        try
+        {
+            using var outWriter = new StringWriter();
+            using var errWriter = new StringWriter();
+            Console.SetOut(outWriter);
+            Console.SetError(errWriter);
+
+            using var context = Context.Create([]);
+
+            // Act
+            context.WriteWarning("Warning message");
+
+            // Assert
+            Assert.Equal(0, context.ExitCode);
+            Assert.Contains("Warning message", errWriter.ToString());
+            Assert.DoesNotContain("Warning message", outWriter.ToString());
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+            Console.SetError(originalError);
+        }
+    }
+
+    /// <summary>
+    ///     Test that WriteWarning in silent mode does not write to the console.
+    /// </summary>
+    [Fact]
+    public void Context_WriteWarning_SilentMode_DoesNotWriteToConsole()
+    {
+        // Arrange
+        var originalError = Console.Error;
+        try
+        {
+            using var errWriter = new StringWriter();
+            Console.SetError(errWriter);
+
+            using var context = Context.Create(["--silent"]);
+
+            // Act
+            context.WriteWarning("Warning message");
+
+            // Assert
+            Assert.Empty(errWriter.ToString());
+            Assert.Equal(0, context.ExitCode);
+        }
+        finally
+        {
+            Console.SetError(originalError);
+        }
+    }
+
+    /// <summary>
+    ///     Test that WriteWarning writes to the log file when it is open, even in silent mode.
+    /// </summary>
+    [Fact]
+    public void Context_WriteWarning_WithLogFile_WritesToLog()
+    {
+        // Arrange
+        var logFile = PathHelpers.SafePathCombine(Path.GetTempPath(), $"test-log-{Guid.NewGuid()}.log");
+        try
+        {
+            using (var context = Context.Create(["--silent", "--log", logFile]))
+            {
+                // Act
+                context.WriteWarning("Warning log message");
+            }
+
+            // Assert - warning message must appear in the log file
+            var logContent = File.ReadAllText(logFile);
+            Assert.Contains("Warning log message", logContent);
+        }
+        finally
+        {
+            if (File.Exists(logFile))
+            {
+                File.Delete(logFile);
+            }
+        }
+    }
+
+    /// <summary>
     ///     Test that creating a context with --sarif but no value throws exception.
     /// </summary>
     [Fact]

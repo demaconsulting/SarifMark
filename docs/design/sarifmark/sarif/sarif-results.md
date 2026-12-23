@@ -17,6 +17,12 @@ array in the SARIF file causes `InvalidOperationException`).
 **HasIssues**: `bool` — Derived; `true` if any run in `Runs` has `HasIssues` equal to
 `true`. Used by `Program.ProcessSarifAnalysis` to evaluate the `--enforce` flag.
 
+**Warnings**: `IReadOnlyList<string>` — Warnings found while reading, in the order they were
+found; empty when there are none. Each entry is a complete sentence without a `Warning:`
+prefix, for example `SARIF version '2.0.0' is not 2.1.0; the report may be incomplete.`
+The Sarif subsystem has no dependency on the Cli subsystem, so it returns warnings as data and
+`Program` decides how to show them.
+
 #### Key Methods
 
 **Read**: Parses a SARIF 2.1.0 file and returns an immutable `SarifResults` record.
@@ -29,8 +35,9 @@ array in the SARIF file causes `InvalidOperationException`).
 
 `Read` validates the path, reads the file with `File.ReadAllText`, parses it with
 `JsonDocument.Parse` (translating `JsonException` to `InvalidOperationException`), calls
-`ValidateSarifStructure` to verify `version` and `runs`, then processes each run element
-through `ExtractToolInformation`, `ParseResults`, and `ExtractFileCount`.
+`ValidateSarifStructure` to verify `version` and `runs`, calls `CheckVersion` to collect a
+warning when the version is not 2.1.0, then processes each run element through
+`ExtractToolInformation`, `ParseResults`, and `ExtractFileCount`.
 
 **ToMarkdown**: Generates a markdown string from all loaded results.
 
@@ -41,17 +48,37 @@ through `ExtractToolInformation`, `ParseResults`, and `ExtractFileCount`.
   `Runs[0].ToMarkdown`; for multi-run files, concatenates indexed run reports.
 
 For single-run files, delegates directly to `Runs[0].ToMarkdown(depth, heading)`. For
-multi-run files, emits indexed headings (`"[ToolName] Analysis (#1)"`) and concatenates
-all run reports. When a custom heading is provided for a multi-run file, the heading format
+multi-run files, emits indexed headings (`"[ToolName] Analysis (#1)"`, built from
+`SarifRun.DefaultHeading` so the tool name is escaped exactly as in a single-run report) and
+concatenates all run reports. When a custom heading is provided for a multi-run file, the heading format
 becomes `"{customHeading} (#N)"` — consistent with the default multi-run format `"[ToolName] Analysis (#N)"`.
 This ensures the custom heading prefix is preserved while the run index suffix still distinguishes
-each run.
+each run. The custom heading is the caller's own text and is written as supplied, not escaped.
 
 **ValidateSarifStructure**: Verifies the root JSON element and returns the runs array.
 
 - Throws `InvalidOperationException` if `version` is absent.
 - Throws `InvalidOperationException` if `runs` is absent or empty.
 - Returns the `runs` JSON array element for iteration.
+
+**CheckVersion**: Checks the declared SARIF version and describes a mismatch as a warning.
+
+- *Parameters*: `JsonElement root` — the root element, already checked to have `version`
+- *Returns*: `string?` — `null` when `version` is the JSON string `2.1.0` (ordinal
+  comparison); otherwise `SARIF version 'V' is not 2.1.0; the report may be incomplete.`,
+  where `V` is the string value, or the raw JSON text when `version` is not a string (for
+  example `2` or `null`), with each control character in `V` replaced by its `\uXXXX` escape.
+
+The warning is written to the console, and `V` comes from the file, so each control character
+in it (`char.IsControl`, such as the escape character that starts a terminal escape sequence) is
+shown as `\u` and four uppercase hexadecimal digits, for example `\u001B`. This keeps the value
+identifiable, stays plain ASCII on every console, and matches how the character is written in
+SARIF JSON; terminal escape sequences in the file cannot reach the console through the warning.
+
+SarifMark is written for SARIF 2.1.0 (`SupportedVersion`). Other versions are read anyway,
+because the properties SarifMark uses are largely unchanged, so a mismatch is a warning rather
+than an error. A missing `version`, a missing or empty `runs` array, and a missing
+`tool.driver` remain errors.
 
 **ExtractToolInformation** and **ExtractToolVersion**: Extract tool name and version.
 
@@ -92,7 +119,8 @@ when the array is absent or not an array.
 - *Postconditions*: Returns `this` unchanged when `globPatterns` is null or empty. Otherwise
   returns a new `SarifResults` in which each `SarifRun` retains only findings whose `Uri` is
   `null`, or whose `Uri` does not match any supplied pattern. Each new `SarifRun` preserves
-  the original `ToolName`, `ToolVersion`, and `FileCount`.
+  the original `ToolName`, `ToolVersion`, and `FileCount`, and the new `SarifResults` keeps
+  the original `Warnings`.
 
 `Exclude` builds a single `Microsoft.Extensions.FileSystemGlobbing.Matcher`, registering one
 `AddInclude` call per supplied pattern. For each run, it filters `Results` by testing each
@@ -109,7 +137,9 @@ and `FileCount` from the original run.
 `Read` throws `ArgumentException` when `filePath` is null, empty, or whitespace.
 `FileNotFoundException` is thrown when the file does not exist. `InvalidOperationException`
 is thrown for JSON parse failures (translated from `JsonException`) and for structural
-violations (missing `version`, missing or empty `runs`, missing `tool` or `driver`).
+violations (missing `version`, missing or empty `runs`, missing `tool` or `driver`). A
+`version` other than `2.1.0` is not an error: it adds an entry to `Warnings` and the file is
+read normally.
 
 `ToMarkdown` throws `ArgumentOutOfRangeException` when `depth` is outside `[1, 6]`.
 

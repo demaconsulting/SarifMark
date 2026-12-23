@@ -51,6 +51,14 @@ This scenario is tested by `Program_Main_ValidateFlag_RunsValidation`.
 **Program_Main_ValidSarifFile_ProcessesSuccessfully**: Invoke with `--sarif {valid path}`; assert analysis output
 contains tool name and finding summary; assert exit code is 0.
 This scenario is tested by `Program_Main_ValidSarifFile_ProcessesSuccessfully`.
+**Program_Main_NonStandardSarifVersion_WritesWarningAndReturnsZero**: Invoke with `--sarif old-version.sarif`, which
+declares SARIF version `2.0.0`; assert stderr contains `Warning: SARIF version '2.0.0' is not 2.1.0`, the `Tool:` line
+is still written, and exit code is 0.
+This scenario is tested by `Program_Main_NonStandardSarifVersion_WritesWarningAndReturnsZero`.
+
+**Program_Main_SarifVersion210_WritesNoWarning**: Invoke with a SARIF 2.1.0 file; assert neither stdout nor stderr
+contains `Warning:` and exit code is 0.
+This scenario is tested by `Program_Main_SarifVersion210_WritesNoWarning`.
 
 **Program_Main_EnforceFlagWithIssues_ReturnsError**: Invoke with `--enforce` and a SARIF file containing findings;
 assert exit code is 1.

@@ -214,7 +214,9 @@ internal static class Program
     /// <remarks>
     ///     This method performs file I/O by reading the SARIF file specified in
     ///     <see cref="Context.SarifFile"/> and optionally writing a markdown report to
-    ///     <see cref="Context.ReportFile"/>. When <see cref="Context.ExcludeGlobs"/> is
+    ///     <see cref="Context.ReportFile"/>. Each entry of <see cref="SarifResults.Warnings"/> is written
+    ///     as <c>Warning: {warning}</c> through <see cref="Context.WriteWarning"/>, which does not change the
+    ///     exit code, so a SARIF file with an unexpected version is still processed and reported. When <see cref="Context.ExcludeGlobs"/> is
     ///     non-empty, <see cref="SarifResults.Exclude"/> is applied immediately after reading
     ///     and before the enforcement check or report generation, so excluded findings never
     ///     influence either downstream step. The following exception types are absorbed and
@@ -243,6 +245,13 @@ internal static class Program
         try
         {
             sarifResults = SarifResults.Read(context.SarifFile);
+
+            // Reading warnings (such as an unexpected SARIF version) are shown but never fail the run
+            foreach (var warning in sarifResults.Warnings)
+            {
+                context.WriteWarning($"Warning: {warning}");
+            }
+
             foreach (var run in sarifResults.Runs)
             {
                 context.WriteLine($"Tool: {run.ToolName} {run.ToolVersion}");

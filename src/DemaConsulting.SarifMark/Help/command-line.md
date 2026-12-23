@@ -47,7 +47,8 @@ the first argument and takes topic names. Common runs:
 - --log FILE: Also write the output to a file, replacing it. A missing folder is created.
 - --sarif FILE: The SARIF file to read ([[sarif-input]]).
 - --report FILE: Write the findings as a Markdown report ([[reports]]).
-- --heading TEXT: Heading of the report. The default is `TOOL Analysis`, where TOOL is the name of the analyzer.
+- --heading TEXT: Heading of the report, written as given, so it can use Markdown. The default is `TOOL Analysis`,
+  where TOOL is the name of the analyzer.
 - --depth N: First heading level of a report, 1 to 6. The default is 1. --report-depth is an older name that still
   works.
 - --exclude GLOB: Leave out findings in matching files. Repeatable ([[quality-gates]]).

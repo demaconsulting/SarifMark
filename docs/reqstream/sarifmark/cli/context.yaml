@@ -382,6 +382,38 @@ sections:
                   - Context_WriteError_WritesToErrorAndSetsExitCode
                   - Context_WriteError_SilentMode_DoesNotWriteToConsoleButSetsExitCode
 
+              - id: SarifMark-Context-WriteWarning-Stderr
+                title: >-
+                  The WriteWarning method shall write the warning message to the standard
+                  error stream unless the silent flag is set.
+                justification: >-
+                  Warnings are diagnostics like errors, so writing them to stderr keeps them
+                  visible when standard output is redirected and out of piped output.
+                tags: [internal]
+                tests:
+                  - Context_WriteWarning_WritesToErrorWithoutSettingExitCode
+                  - Context_WriteWarning_SilentMode_DoesNotWriteToConsole
+
+              - id: SarifMark-Context-WriteWarning-Log
+                title: >-
+                  The WriteWarning method shall write the warning message to the log file
+                  when one is open, regardless of silent mode.
+                justification: >-
+                  Capturing warnings in the log file regardless of silent mode gives
+                  operators a complete record of conditions that may affect the output.
+                tags: [internal]
+                tests:
+                  - Context_WriteWarning_WithLogFile_WritesToLog
+
+              - id: SarifMark-Context-WriteWarning-ExitCode
+                title: The WriteWarning method shall not change the exit code.
+                justification: >-
+                  A warning describes a condition that does not stop the run, so it must
+                  not turn a successful run into a failure.
+                tags: [internal]
+                tests:
+                  - Context_WriteWarning_WritesToErrorWithoutSettingExitCode
+                  - Context_WriteWarning_SilentMode_DoesNotWriteToConsole
               - id: SarifMark-Context-ExitCode
                 title: The ExitCode property shall start at zero and change to one after the first call to WriteError.
                 justification: >-

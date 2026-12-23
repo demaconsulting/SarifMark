@@ -131,13 +131,18 @@ This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUri_KeepsMar
 contains balanced parentheses; assert the parentheses are percent-encoded in the link destination.
 This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUriWithParentheses_EncodesDestination`.
 
+**SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUriWithAmpersand_WritesAmpersandAsEntity**: Render web links whose URIs
+contain `&b=2` and `&amp;b=2`; assert each `&` is written as the `&amp;` entity in the link destination, so the
+rendered target is exactly the original URI.
+This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUriWithAmpersand_WritesAmpersandAsEntity`.
+
 **SarifRun_ToMarkdown_EmbeddedLinkAfterBang_DoesNotBecomeImage**: Render `![logo](https://...)`; assert the `!` is
 escaped so the result is a link, not an image.
 This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkAfterBang_DoesNotBecomeImage`.
 
 **SarifRun_ToMarkdown_EmbeddedLinkAfterBackslashBang_DoesNotBecomeImage**: Render `\![logo](https://...)` and
-`\\![logo](https://...)`; assert the first is left with its single backslash (adding another would leave an even run and
-an image) and the second gains a third backslash.
+`\\![logo](https://...)`; assert every message backslash is doubled and the `!` is escaped, so an odd number of
+backslashes precedes the `!` and the link cannot become an image.
 This scenario is tested by `SarifRun_ToMarkdown_EmbeddedLinkAfterBackslashBang_DoesNotBecomeImage`.
 
 **SarifRun_ToMarkdown_EmbeddedLinkRelativeUri_ShowsTextAndCodeSpan**: Render links to a relative path and a fragment;
@@ -169,16 +174,83 @@ nested `[` that disqualifies the outer link while the inner link is still rewrit
 part of a rewritten link is escaped.
 This scenario is tested by `SarifRun_ToMarkdown_StrayBrackets_AreEscaped`.
 
-**SarifRun_ToMarkdown_BackslashBeforeBracket_IsDoubled**: Render a message with a backslash directly before a literal
-bracket and a trailing backslash; assert only the backslash before the bracket is doubled.
-This scenario is tested by `SarifRun_ToMarkdown_BackslashBeforeBracket_IsDoubled`.
+**SarifRun_ToMarkdown_Backslashes_AreAllDoubled**: Render a message with a backslash directly before a literal
+bracket and a trailing backslash; assert every backslash is doubled and the brackets are escaped.
+This scenario is tested by `SarifRun_ToMarkdown_Backslashes_AreAllDoubled`.
 
 **SarifRun_ToMarkdown_BackslashRunBeforeBracket_KeepsOddParity**: Render a message with two literal backslashes before
 a literal bracket, and a link to a related location whose file path ends in a backslash; assert the whole run is doubled
-so an odd number of backslashes precedes the escaped bracket, and that the trailing backslash before the closing
-parenthesis is doubled.
+so an odd number of backslashes precedes the escaped bracket, and that every backslash of the related location is
+doubled so the closing parenthesis is not escaped.
 This scenario is tested by `SarifRun_ToMarkdown_BackslashRunBeforeBracket_KeepsOddParity`.
 
-**SarifRun_ToMarkdown_MessageWithoutBrackets_IsUnchanged**: Render a message containing quotes, parentheses, a Windows
-path, `{0}`, and `*`; assert it is written unchanged.
-This scenario is tested by `SarifRun_ToMarkdown_MessageWithoutBrackets_IsUnchanged`.
+**SarifRun_ToMarkdown_PlainMessage_IsUnchanged**: Render a message containing only quotes, parentheses, hyphens,
+slashes, periods, `%`, `+`, `=`, and `;`; assert it is written unchanged, confirming that punctuation without Markdown
+meaning in mid-line is not escaped.
+This scenario is tested by `SarifRun_ToMarkdown_PlainMessage_IsUnchanged`.
+
+**SarifRun_ToMarkdown_AngleBracketsInLinkText_AreEscaped**: Render the CodeQL `cs/useless-upcast` message
+`There is no need to upcast from [null](1) to [IReadOnlyList<Double>](2) - ...` with related locations 1 and 2; assert
+both locations are resolved and the type name is written `IReadOnlyList\<Double\>`.
+This scenario is tested by `SarifRun_ToMarkdown_AngleBracketsInLinkText_AreEscaped`.
+
+**SarifRun_ToMarkdown_UnderscoreLocation_IsEscaped**: Render a finding located in `__init__.py` at line 3; assert the
+result line starts with `\_\_init\_\_.py(3): ` so the file name is not rendered in bold.
+This scenario is tested by `SarifRun_ToMarkdown_UnderscoreLocation_IsEscaped`.
+
+**SarifRun_ToMarkdown_RuleIdAndLevelWithMarkdownCharacters_AreEscaped**: Render a finding whose rule ID contains
+`< > * _ | # ~ [ ]` and whose level contains `*`; assert every such character is escaped and the rule-ID brackets are
+written `\[` and `\]`.
+This scenario is tested by `SarifRun_ToMarkdown_RuleIdAndLevelWithMarkdownCharacters_AreEscaped`.
+
+**SarifRun_ToMarkdown_EmphasisCharactersInMessage_AreEscaped**: Render a message with `*stars*`, `_under_`, `**bold**`,
+`~~strike~~`, and a backtick code span; assert every emphasis, strikethrough, and backtick character is escaped.
+This scenario is tested by `SarifRun_ToMarkdown_EmphasisCharactersInMessage_AreEscaped`.
+
+**SarifRun_ToMarkdown_OtherMarkdownCharactersInMessage_AreEscaped**: Render a message with an entity, an autolink, an
+HTML tag, `|`, `#`, `!`, Pandoc superscript, math, and attribute syntax; assert each significant character is escaped.
+This scenario is tested by `SarifRun_ToMarkdown_OtherMarkdownCharactersInMessage_AreEscaped`.
+
+**SarifRun_ToMarkdown_AtSignInMessage_IsEscaped**: Render a message with the Pandoc citations `@doe99`, `[@doe99]`,
+and `-@doe99` and the e-mail address `a@b.com`; assert every `@` is escaped so that no citation can form.
+This scenario is tested by `SarifRun_ToMarkdown_AtSignInMessage_IsEscaped`.
+
+**SarifRun_ToMarkdown_LocationStartingWithBlockMarker_IsEscaped**: Render findings whose locations start with `- `,
+`+ `, `> `, `1. `, `12) `, and leading spaces before `#`; assert each result line starts with the marker escaped and
+without the leading spaces, so it cannot become a list, quote, heading, or code block.
+This scenario is tested by `SarifRun_ToMarkdown_LocationStartingWithBlockMarker_IsEscaped`.
+
+**SarifRun_ToMarkdown_LocationStartingWithLetterListMarker_IsEscaped**: Render findings whose locations start with
+the Pandoc letter or Roman-numeral list markers `a. `, `B.  `, `iv) `, and `x.` followed by a tab, the parenthesized
+marker `(a)`, and the citation `@x.cs`; assert each result line starts with the delimiter, parenthesis, or `@`
+escaped, so it cannot become a list or citation.
+This scenario is tested by `SarifRun_ToMarkdown_LocationStartingWithLetterListMarker_IsEscaped`.
+
+**SarifRun_ToMarkdown_LocationWithLettersAndDotWithoutSpace_IsNotEscaped**: Render findings whose locations are
+`README.md`, `a.py`, and `ab.c d.cs`, where the dot after the leading letters is not followed by whitespace; assert
+each result line starts with the location unchanged.
+This scenario is tested by `SarifRun_ToMarkdown_LocationWithLettersAndDotWithoutSpace_IsNotEscaped`.
+
+**SarifRun_ToMarkdown_RelatedLocationWithMarkdownCharacters_IsEscaped**: Render a link to a related location in
+`src/__init__.py`; assert the location is escaped like a result location.
+This scenario is tested by `SarifRun_ToMarkdown_RelatedLocationWithMarkdownCharacters_IsEscaped`.
+
+**SarifRun_ToMarkdown_LinkTextWithMarkdownCharacters_IsEscaped**: Render a kept web link whose text contains `*` and
+`<`; assert the text is escaped and the destination is unchanged.
+This scenario is tested by `SarifRun_ToMarkdown_LinkTextWithMarkdownCharacters_IsEscaped`.
+
+**SarifRun_ToMarkdown_CodeSpanDestination_IsNotBackslashEscaped**: Render a link to the relative URI `a_b*c.md`;
+assert the URI appears in a code span without backslashes, since escapes are not processed in code spans.
+This scenario is tested by `SarifRun_ToMarkdown_CodeSpanDestination_IsNotBackslashEscaped`.
+
+**SarifRun_ToMarkdown_ToolNameWithMarkdownCharacters_IsEscaped**: Call `ToMarkdown(1)` on a run whose tool name and
+version contain `_`, `<`, `>`, and `*`; assert they are escaped in the default heading and on the `**Tool:**` line.
+This scenario is tested by `SarifRun_ToMarkdown_ToolNameWithMarkdownCharacters_IsEscaped`.
+
+**SarifRun_ToMarkdown_MultiLineMessage_StaysOnOneLine**: Render a message containing CRLF, LF, and CR line breaks;
+assert the whole message is on the result line with each break written as one space.
+This scenario is tested by `SarifRun_ToMarkdown_MultiLineMessage_StaysOnOneLine`.
+
+**SarifRun_ToMarkdown_CustomHeadingWithMarkdown_WrittenAsSupplied**: Call `ToMarkdown(1, "Results for *main*")`;
+assert the heading is written exactly as supplied, without escapes.
+This scenario is tested by `SarifRun_ToMarkdown_CustomHeadingWithMarkdown_WrittenAsSupplied`.

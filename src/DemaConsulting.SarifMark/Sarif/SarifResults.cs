@@ -35,22 +35,45 @@ public record SarifResults
     public IReadOnlyList<SarifRun> Runs { get; }
 
     /// <summary>
+    ///     Gets the warnings found while reading the SARIF file, in the order they were found.
+    /// </summary>
+    /// <remarks>
+    ///     A warning describes something that may make the report incomplete but does not stop the file
+    ///     from being read, such as a SARIF version other than 2.1.0. Each entry is a complete sentence
+    ///     without a "Warning:" prefix; the caller decides how to show it. Empty when there are none.
+    /// </remarks>
+    public IReadOnlyList<string> Warnings { get; }
+
+    /// <summary>
     ///     Gets a value indicating whether any run contains results.
     /// </summary>
     public bool HasIssues => Runs.Any(r => r.HasIssues);
 
     /// <summary>
+    ///     The SARIF version that SarifMark is written for.
+    /// </summary>
+    private const string SupportedVersion = "2.1.0";
+
+    /// <summary>
     ///     Internal constructor for SARIF results built from one or more parsed runs.
     /// </summary>
     /// <param name="runs">The collection of parsed runs.</param>
-    internal SarifResults(IReadOnlyList<SarifRun> runs)
+    /// <param name="warnings">The warnings found while reading, or null when there are none.</param>
+    internal SarifResults(IReadOnlyList<SarifRun> runs, IReadOnlyList<string>? warnings = null)
     {
         Runs = runs;
+        Warnings = warnings ?? [];
     }
 
     /// <summary>
     ///     Reads a SARIF file and extracts the results.
     /// </summary>
+    /// <remarks>
+    ///     A file without a <c>version</c> property, a <c>runs</c> array, or a tool driver in each run is
+    ///     rejected. A file that declares a version other than 2.1.0 is still read, because most versions
+    ///     share the same layout, but a warning is added to <see cref="Warnings"/> so the caller can tell
+    ///     the user that the report may be incomplete. Reads the file; stateless and thread-safe otherwise.
+    /// </remarks>
     /// <param name="filePath">The path to the SARIF file.</param>
     /// <returns>A SarifResults record containing the extracted information.</returns>
     /// <exception cref="ArgumentException">Thrown when the file path is null or empty.</exception>
@@ -75,6 +98,13 @@ public record SarifResults
             var root = document.RootElement;
 
             var runsElement = ValidateSarifStructure(root);
+            var warnings = new List<string>();
+            var versionWarning = CheckVersion(root);
+            if (versionWarning != null)
+            {
+                warnings.Add(versionWarning);
+            }
+
             var runs = new List<SarifRun>();
             foreach (var runElement in runsElement.EnumerateArray())
             {
@@ -84,7 +114,7 @@ public record SarifResults
                 runs.Add(new SarifRun(toolName, toolVersion, results, fileCount));
             }
 
-            return new SarifResults(runs);
+            return new SarifResults(runs, warnings);
         }
         catch (FileNotFoundException)
         {
@@ -127,6 +157,73 @@ public record SarifResults
         }
 
         return runsElement;
+    }
+
+    /// <summary>
+    ///     Checks the declared SARIF version and describes any mismatch as a warning.
+    /// </summary>
+    /// <remarks>
+    ///     SarifMark is written for SARIF 2.1.0. Other versions are read anyway (the properties SarifMark
+    ///     uses are largely unchanged), so a mismatch is a warning rather than an error. A <c>version</c>
+    ///     that is not a JSON string (for example the number <c>2</c>) is shown as its raw JSON text. The
+    ///     comparison is ordinal, so only the exact string <c>2.1.0</c> is accepted silently. The version
+    ///     comes from the file and the warning is written to the console, so each control character in it
+    ///     (such as the escape character that starts a terminal escape sequence) is shown as its
+    ///     <c>\uXXXX</c> escape instead of being written as is.
+    /// </remarks>
+    /// <param name="root">The root JSON element, already checked to have a <c>version</c> property.</param>
+    /// <returns>
+    ///     The warning text, with control characters in the declared version replaced by <c>\uXXXX</c>
+    ///     escapes, or null when the version is 2.1.0.
+    /// </returns>
+    private static string? CheckVersion(JsonElement root)
+    {
+        var versionElement = root.GetProperty("version");
+        if (versionElement.ValueKind == JsonValueKind.String &&
+            string.Equals(versionElement.GetString(), SupportedVersion, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var declared = versionElement.ValueKind == JsonValueKind.String
+            ? versionElement.GetString() ?? string.Empty
+            : versionElement.GetRawText();
+        return $"SARIF version '{ReplaceControlCharacters(declared)}' is not {SupportedVersion}; the report may be incomplete.";
+    }
+
+    /// <summary>
+    ///     Replaces each control character with its <c>\uXXXX</c> escape.
+    /// </summary>
+    /// <remarks>
+    ///     Control characters are those of <see cref="char.IsControl(char)"/>: U+0000 to U+001F (including tab,
+    ///     carriage return, and line feed), U+007F, and U+0080 to U+009F. Each one becomes the six characters
+    ///     <c>\u</c> and four uppercase hexadecimal digits (for example the escape character becomes
+    ///     <c>\u001B</c>), which keeps the value identifiable, is plain ASCII on every console, and matches how
+    ///     the character is written in SARIF JSON.
+    /// </remarks>
+    /// <param name="text">The text to clean.</param>
+    /// <returns>The text without control characters; the same instance when it contains none.</returns>
+    private static string ReplaceControlCharacters(string text)
+    {
+        if (!text.Any(char.IsControl))
+        {
+            return text;
+        }
+
+        var sb = new StringBuilder(text.Length + 16);
+        foreach (var c in text)
+        {
+            if (char.IsControl(c))
+            {
+                sb.Append("\\u").Append(((int)c).ToString("X4"));
+            }
+            else
+            {
+                sb.Append(c);
+            }
+        }
+
+        return sb.ToString();
     }
 
     /// <summary>
@@ -425,7 +522,8 @@ public record SarifResults
     /// <returns>
     ///     A new <see cref="SarifResults"/> instance with matching findings removed from every run,
     ///     preserving each run's <see cref="SarifRun.ToolName"/>, <see cref="SarifRun.ToolVersion"/>,
-    ///     and <see cref="SarifRun.FileCount"/>. Returns this same instance unchanged when
+    ///     and <see cref="SarifRun.FileCount"/>, and keeping the same <see cref="Warnings"/>. Returns this same
+    ///     instance unchanged when
     ///     <paramref name="globPatterns"/> is <see langword="null"/> or empty.
     /// </returns>
     public SarifResults Exclude(IReadOnlyList<string>? globPatterns)
@@ -455,7 +553,7 @@ public record SarifResults
             filteredRuns.Add(new SarifRun(run.ToolName, run.ToolVersion, filteredResults, run.FileCount));
         }
 
-        return new SarifResults(filteredRuns);
+        return new SarifResults(filteredRuns, Warnings);
     }
 
     /// <summary>
@@ -489,8 +587,14 @@ public record SarifResults
     /// <summary>
     ///     Converts the SARIF results to markdown format.
     /// </summary>
+    /// <remarks>
+    ///     A multi-run report numbers each run's heading, <c>{heading} (#N)</c> or
+    ///     <c>{ToolName} Analysis (#N)</c>. The custom heading is the caller's own text and is written as
+    ///     supplied; the tool name comes from the SARIF file and is escaped (see
+    ///     <see cref="SarifRun.DefaultHeading"/>). Stateless and thread-safe.
+    /// </remarks>
     /// <param name="depth">The heading depth level (1-6) for the report title.</param>
-    /// <param name="heading">Optional custom heading. If null, defaults to "[ToolName] Analysis".</param>
+    /// <param name="heading">Optional custom heading, written as supplied. If null, empty, or whitespace, defaults to "[ToolName] Analysis".</param>
     /// <returns>Markdown representation of the SARIF results.</returns>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when depth is not between 1 and 6.</exception>
     public string ToMarkdown(int depth, string? heading = null)
@@ -512,7 +616,7 @@ public record SarifResults
             var run = Runs[i];
             var runHeading = !string.IsNullOrWhiteSpace(heading)
                 ? $"{heading} (#{i + 1})"
-                : $"{run.ToolName} Analysis (#{i + 1})";
+                : $"{run.DefaultHeading} (#{i + 1})";
             sb.Append(run.ToMarkdown(depth, runHeading));
         }
 

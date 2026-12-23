@@ -46,6 +46,9 @@ This scenario is tested by `Cli_Create_EnforceFlag_SetsEnforceFlag`.
 
 **Cli_WriteError_WithMessage_SetsExitCodeToOne**: Call `WriteError` on the context; assert exit code becomes 1.
 This scenario is tested by `Cli_WriteError_WithMessage_SetsExitCodeToOne`.
+**Cli_WriteWarning_WithMessage_KeepsExitCodeZero**: Call `WriteWarning` on the context; assert the message is written
+to stderr and the exit code stays 0.
+This scenario is tested by `Cli_WriteWarning_WithMessage_KeepsExitCodeZero`.
 
 **Cli_Create_UnknownArgument_ThrowsArgumentException**: Pass an unknown argument to `Context.Create`; assert
 `ArgumentException` is thrown.

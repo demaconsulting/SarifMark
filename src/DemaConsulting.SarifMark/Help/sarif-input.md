@@ -21,6 +21,12 @@ examples:
     expect: |
       Tool: CodeQL 2.20.0
       Results: 2
+  - name: old-version
+    kind: command
+    language: shell
+    description: A file that declares a SARIF version other than 2.1.0 is read with a warning. Exits 0.
+    content: '{{tool}} --sarif old-version.sarif'
+    expect: "Warning: SARIF version '2.0.0' is not 2.1.0"
 ---
 --sarif FILE names the SARIF file to read; the tool reads one file each time it runs. SARIF (Static Analysis Results
 Interchange Format) is the JSON format in which static analysis tools such as CodeQL, SonarQube, and the .NET
@@ -35,6 +41,10 @@ run in the file it prints a `Tool:` and a `Results:` line (example: [[#summary]]
 
 The file is SARIF 2.1.0 JSON with a `version` property and a non-empty `runs` array. Each run needs `tool.driver`. A
 file that is not JSON, or lacks one of these, is an error ([[troubleshooting]]).
+
+A file whose `version` is not `2.1.0` is still read, but the tool prints `Warning: SARIF version 'VERSION' is not
+2.1.0; the report may be incomplete.` to standard error. Control characters in VERSION are shown as `\uXXXX`. The
+warning does not change the exit code (example: [[#old-version]]).
 
 ## What is read
 

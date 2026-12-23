@@ -68,8 +68,19 @@ A SARIF message can embed links written `[text](target)`. The report never conta
   the same `FILE(LINE)` form, in parentheses. A target that matches no related location leaves only the text.
 - An absolute `http`, `https`, `ftp`, or `mailto` URI stays a Markdown link.
 - Any other URI, such as a relative path, becomes the text followed by the URI in code formatting, not a link.
-- `\[` and `\]` in a message are literal brackets. The report writes every bracket of message text with a backslash,
-  which displays it unchanged but keeps it from being read as a link.
+- `\[` and `\]` in a message are literal brackets, shown as brackets that never form a link.
+
+## Special characters
+
+The report shows text from the SARIF file as it is written. Tool names and versions, files, levels, rules, messages,
+and link text are written with a backslash before each character that has a meaning in Markdown, such as `_`, `*`,
+`<`, `[`, `#`, and `@`. A renderer then shows `IReadOnlyList<Double>` and `__init__.py` unchanged, not as HTML or bold
+text. The raw report therefore contains backslashes, for example `\_\_init\_\_.py(3): warning \[py/unused-import\]`.
+Some renderers still change typography, such as Pandoc turning `--` into a dash, or add GitHub emoji and mention
+links.
+
+A line break in a message is written as a space, so each finding stays on one line. The text of --heading is written
+as given, so it can use Markdown, for example `--heading "Results for *main*"`.
 
 The report is meant to be read, for example in build notes or a pull request. For processing in code, read the SARIF
 file itself.

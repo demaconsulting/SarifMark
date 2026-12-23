@@ -234,7 +234,7 @@ public class SarifRunTests
         var md = run.ToMarkdown(1);
 
         // Assert
-        Assert.Contains("(no location): error [RULE001] Error without location", md);
+        Assert.Contains(@"(no location): error \[RULE001\] Error without location", md);
     }
 
     /// <summary>
@@ -251,7 +251,7 @@ public class SarifRunTests
         var md = run.ToMarkdown(1);
 
         // Assert
-        Assert.Contains("src/File.cs: warning [RULE002] Warning with URI only", md);
+        Assert.Contains(@"src/File.cs: warning \[RULE002\] Warning with URI only", md);
         Assert.DoesNotContain("src/File.cs(", md);
     }
 
@@ -328,7 +328,7 @@ public class SarifRunTests
         var md = new SarifRun("Tool", "1.0", [finding], 1).ToMarkdown(1);
 
         // Strip the fixed prefix and the two-space hard line break to leave only the message
-        const string prefix = "src/A.cs(10): warning [R1] ";
+        const string prefix = @"src/A.cs(10): warning \[R1\] ";
         var line = md.Split('\n').Single(l => l.StartsWith(prefix, StringComparison.Ordinal));
         return line[prefix.Length..].TrimEnd('\r', ' ');
     }
@@ -480,6 +480,24 @@ public class SarifRunTests
     }
 
     /// <summary>
+    ///     Test that each ampersand in an absolute URI that stays a link is written as the <c>&amp;amp;</c>
+    ///     entity, so renderers that decode entities in link destinations show the original URI.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_EmbeddedLinkAbsoluteUriWithAmpersand_WritesAmpersandAsEntity()
+    {
+        // Arrange - No special setup needed
+
+        // Act
+        var plain = RenderMessage("See [q](https://example.com/?a=1&b=2).");
+        var entity = RenderMessage("See [q](https://example.com/?a=1&amp;b=2).");
+
+        // Assert
+        Assert.Equal("See [q](https://example.com/?a=1&amp;b=2).", plain);
+        Assert.Equal("See [q](https://example.com/?a=1&amp;amp;b=2).", entity);
+    }
+
+    /// <summary>
     ///     Test that an image marker in front of an absolute link is escaped so the link cannot become an image.
     /// </summary>
     [Fact]
@@ -495,8 +513,8 @@ public class SarifRunTests
     }
 
     /// <summary>
-    ///     Test that a <c>!</c> already escaped by the message's own backslash is not escaped again (which
-    ///     would leave an even backslash run and an image), and that an even run gains the missing escape.
+    ///     Test that backslashes written before a <c>!</c> are shown literally and the <c>!</c> itself is
+    ///     escaped, so a following absolute link can never become an image.
     /// </summary>
     [Fact]
     public void SarifRun_ToMarkdown_EmbeddedLinkAfterBackslashBang_DoesNotBecomeImage()
@@ -504,17 +522,18 @@ public class SarifRunTests
         // Arrange - No special setup needed
 
         // Act
-        var alreadyEscaped = RenderMessage(@"Look \![logo](https://example.com/logo.png) here.");
-        var evenRun = RenderMessage(@"Look \\![logo](https://example.com/logo.png) here.");
+        var oneBackslash = RenderMessage(@"Look \![logo](https://example.com/logo.png) here.");
+        var twoBackslashes = RenderMessage(@"Look \\![logo](https://example.com/logo.png) here.");
 
-        // Assert: one backslash escapes the '!'; two backslashes do not, so a third is added
-        Assert.Equal(@"Look \![logo](https://example.com/logo.png) here.", alreadyEscaped);
-        Assert.Equal(@"Look \\\![logo](https://example.com/logo.png) here.", evenRun);
+        // Assert: every backslash is doubled and the '!' gains its own escape, so the run before '!' is always odd
+        Assert.Equal(@"Look \\\![logo](https://example.com/logo.png) here.", oneBackslash);
+        Assert.Equal(@"Look \\\\\![logo](https://example.com/logo.png) here.", twoBackslashes);
     }
 
     /// <summary>
     ///     Test that a run of backslashes before a literal bracket is doubled as a whole, so the number of
-    ///     backslashes before the escaped bracket stays odd, and likewise before a closing parenthesis.
+    ///     backslashes before the escaped bracket stays odd, and that a related location ending in a
+    ///     backslash cannot escape the closing parenthesis.
     /// </summary>
     [Fact]
     public void SarifRun_ToMarkdown_BackslashRunBeforeBracket_KeepsOddParity()
@@ -528,7 +547,7 @@ public class SarifRunTests
 
         // Assert
         Assert.Equal(@"a\\\\\[x\]", bracket);
-        Assert.Equal(@"See here (C:\dir\\).", location);
+        Assert.Equal(@"See here (C:\\dir\\).", location);
     }
 
     /// <summary>
@@ -644,35 +663,333 @@ public class SarifRunTests
     }
 
     /// <summary>
-    ///     Test that a backslash directly before a literal link bracket is doubled so that it cannot
-    ///     consume the bracket's escape.
+    ///     Test that every backslash in a message is doubled, so backslashes are shown literally and can
+    ///     never consume the escape of a following bracket.
     /// </summary>
     [Fact]
-    public void SarifRun_ToMarkdown_BackslashBeforeBracket_IsDoubled()
+    public void SarifRun_ToMarkdown_Backslashes_AreAllDoubled()
     {
         // Arrange - No special setup needed
 
-        // Act
+        // Act: the SARIF escape "\[" before x is decoded to a literal bracket first
         var rendered = RenderMessage(@"Path C:\dir\\[x] and C:\dir\");
 
-        // Assert: other backslashes are untouched; the one before the literal bracket is doubled
-        Assert.Equal(@"Path C:\dir\\\[x\] and C:\dir\", rendered);
+        // Assert: each literal backslash becomes "\\" and each literal bracket "\[" or "\]"
+        Assert.Equal(@"Path C:\\dir\\\[x\] and C:\\dir\\", rendered);
     }
 
     /// <summary>
-    ///     Test that messages without brackets are written unchanged, as they always have been.
+    ///     Test that a message containing only punctuation without Markdown meaning in mid-line is
+    ///     written unchanged, so paths, quotes, and percentages stay readable in the raw report.
     /// </summary>
     [Fact]
-    public void SarifRun_ToMarkdown_MessageWithoutBrackets_IsUnchanged()
+    public void SarifRun_ToMarkdown_PlainMessage_IsUnchanged()
     {
         // Arrange
-        const string message = @"Use 'x' (not ""y"") in C:\dir\file with {0} and *stars*.";
+        const string message = @"Use 'x' (not ""y"") 50% of the time; see a-b/c.d(12), e+f=g.";
 
         // Act
         var rendered = RenderMessage(message);
 
         // Assert
         Assert.Equal(message, rendered);
+    }
+
+    /// <summary>
+    ///     Test that angle brackets in embedded link text survive as escaped text and that the related
+    ///     locations of the links are resolved, using a CodeQL cs/useless-upcast message.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_AngleBracketsInLinkText_AreEscaped()
+    {
+        // Arrange
+        const string message =
+            "There is no need to upcast from [null](1) to [IReadOnlyList<Double>](2) - the conversion can be done implicitly.";
+        var first = new SarifFinding.RelatedLocation(1, "src/A.cs", 3);
+        var second = new SarifFinding.RelatedLocation(2, "src/B.cs", 9);
+
+        // Act
+        var rendered = RenderMessage(message, first, second);
+
+        // Assert: the type name keeps its angle brackets (escaped, so they are not read as HTML)
+        Assert.Equal(
+            @"There is no need to upcast from null (src/A.cs(3)) to IReadOnlyList\<Double\> (src/B.cs(9)) - the conversion can be done implicitly.",
+            rendered);
+    }
+
+    /// <summary>
+    ///     Test that underscores in a result location are escaped so that the file name is not rendered
+    ///     as bold text.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_UnderscoreLocation_IsEscaped()
+    {
+        // Arrange
+        var finding = new SarifFinding("py/unused-import", "note", "Unused import.", "__init__.py", 3);
+        var run = new SarifRun("CodeQL", "2.0", [finding], 1);
+
+        // Act
+        var md = run.ToMarkdown(1);
+
+        // Assert
+        Assert.Contains(@"\_\_init\_\_.py(3): note \[py/unused-import\] Unused import.  ", md);
+    }
+
+    /// <summary>
+    ///     Test that Markdown punctuation in a rule ID and level is escaped.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_RuleIdAndLevelWithMarkdownCharacters_AreEscaped()
+    {
+        // Arrange
+        var finding = new SarifFinding("py/<x>*_|#~[y]", "*w*", "Message.", "a.py", 1);
+        var run = new SarifRun("Tool", "1.0", [finding], 1);
+
+        // Act
+        var md = run.ToMarkdown(1);
+
+        // Assert
+        Assert.Contains(@"a.py(1): \*w\* \[py/\<x\>\*\_\|\#\~\[y\]\] Message.  ", md);
+    }
+
+    /// <summary>
+    ///     Test that emphasis, strikethrough, and code-span characters in a message are escaped so the
+    ///     message renders as written.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_EmphasisCharactersInMessage_AreEscaped()
+    {
+        // Arrange - No special setup needed
+
+        // Act
+        var rendered = RenderMessage("Use *stars*, _under_, **bold**, ~~strike~~ and `code`.");
+
+        // Assert
+        Assert.Equal(@"Use \*stars\*, \_under\_, \*\*bold\*\*, \~\~strike\~\~ and \`code\`.", rendered);
+    }
+
+    /// <summary>
+    ///     Test that HTML, entity, table, heading, image, and Pandoc extension characters in a message are
+    ///     escaped so the message renders as written.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_OtherMarkdownCharactersInMessage_AreEscaped()
+    {
+        // Arrange - No special setup needed
+
+        // Act
+        var rendered = RenderMessage("Write &amp; <http://example.com> <b> a|b #1 ! 2^10^ $x$ {.cls}");
+
+        // Assert
+        Assert.Equal(
+            @"Write \&amp; \<http://example.com\> \<b\> a\|b \#1 \! 2\^10\^ \$x\$ \{.cls\}",
+            rendered);
+    }
+
+    /// <summary>
+    ///     Test that every at sign in a message is escaped so that Pandoc cannot read it as a citation.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_AtSignInMessage_IsEscaped()
+    {
+        // Arrange - No special setup needed
+
+        // Act
+        var rendered = RenderMessage("See @doe99, [@doe99] and -@doe99; mail a@b.com.");
+
+        // Assert
+        Assert.Equal(@"See \@doe99, \[\@doe99\] and -\@doe99; mail a\@b.com.", rendered);
+    }
+
+    /// <summary>
+    ///     Test that a location starting with a block marker (list item, quote, ordered list, or heading)
+    ///     is escaped so the result line cannot become a list, quote, or heading, and that leading spaces
+    ///     are removed so the line cannot become a code block.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_LocationStartingWithBlockMarker_IsEscaped()
+    {
+        // Arrange
+        (string Uri, string Expected)[] cases =
+        [
+            ("- a.cs", @"\- a.cs(1): "),
+            ("+ a.cs", @"\+ a.cs(1): "),
+            ("> a.cs", @"\> a.cs(1): "),
+            ("1. a.cs", @"1\. a.cs(1): "),
+            ("12) a.cs", @"12\) a.cs(1): "),
+            ("  # a.cs", @"\# a.cs(1): ")
+        ];
+
+        foreach (var (uri, expected) in cases)
+        {
+            var run = new SarifRun("Tool", "1.0", [new SarifFinding("R1", "warning", "m", uri, 1)], 1);
+
+            // Act
+            var md = run.ToMarkdown(1);
+
+            // Assert: a line of the report starts with the escaped location
+            Assert.Contains("\n" + expected, md, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    ///     Test that a location starting with a Pandoc letter or Roman-numeral list marker, a parenthesized
+    ///     marker, or a citation is escaped so the result line cannot become a list or citation.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_LocationStartingWithLetterListMarker_IsEscaped()
+    {
+        // Arrange
+        (string Uri, string Expected)[] cases =
+        [
+            ("a. a.cs", @"a\. a.cs(1): "),
+            ("B.  a.cs", @"B\.  a.cs(1): "),
+            ("iv) a.cs", @"iv\) a.cs(1): "),
+            ("x.\ta.cs", "x\\.\ta.cs(1): "),
+            ("(a) a.cs", @"\(a) a.cs(1): "),
+            ("@x.cs", @"\@x.cs(1): ")
+        ];
+
+        foreach (var (uri, expected) in cases)
+        {
+            var run = new SarifRun("Tool", "1.0", [new SarifFinding("R1", "warning", "m", uri, 1)], 1);
+
+            // Act
+            var md = run.ToMarkdown(1);
+
+            // Assert: a line of the report starts with the escaped location
+            Assert.Contains("\n" + expected, md, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    ///     Test that a location starting with letters and a dot that is not followed by whitespace, such as
+    ///     an ordinary file name, is not escaped because no renderer reads it as a list marker.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_LocationWithLettersAndDotWithoutSpace_IsNotEscaped()
+    {
+        // Arrange
+        (string Uri, string Expected)[] cases =
+        [
+            ("README.md", "README.md(1): "),
+            ("a.py", "a.py(1): "),
+            ("ab.c d.cs", "ab.c d.cs(1): ")
+        ];
+
+        foreach (var (uri, expected) in cases)
+        {
+            var run = new SarifRun("Tool", "1.0", [new SarifFinding("R1", "warning", "m", uri, 1)], 1);
+
+            // Act
+            var md = run.ToMarkdown(1);
+
+            // Assert: a line of the report starts with the unchanged location
+            Assert.Contains("\n" + expected, md, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    ///     Test that a related location shown in a message is escaped like a result location.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_RelatedLocationWithMarkdownCharacters_IsEscaped()
+    {
+        // Arrange
+        var related = new SarifFinding.RelatedLocation(1, "src/__init__.py", 4);
+
+        // Act
+        var rendered = RenderMessage("Imported [here](1).", related);
+
+        // Assert
+        Assert.Equal(@"Imported here (src/\_\_init\_\_.py(4)).", rendered);
+    }
+
+    /// <summary>
+    ///     Test that the text of an embedded link that stays a link is escaped, while its destination is
+    ///     unchanged.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_LinkTextWithMarkdownCharacters_IsEscaped()
+    {
+        // Arrange - No special setup needed
+
+        // Act
+        var rendered = RenderMessage("See [*b* <x>](https://example.com).");
+
+        // Assert
+        Assert.Equal(@"See [\*b\* \<x\>](https://example.com).", rendered);
+    }
+
+    /// <summary>
+    ///     Test that a destination shown in a code span is not backslash-escaped, because escapes are not
+    ///     processed inside code spans and would be shown literally.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_CodeSpanDestination_IsNotBackslashEscaped()
+    {
+        // Arrange - No special setup needed
+
+        // Act
+        var rendered = RenderMessage("See [x](a_b*c.md).");
+
+        // Assert
+        Assert.Equal("See x (`a_b*c.md`).", rendered);
+    }
+
+    /// <summary>
+    ///     Test that Markdown characters in the tool name and version are escaped in the default heading
+    ///     and on the Tool line.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_ToolNameWithMarkdownCharacters_IsEscaped()
+    {
+        // Arrange
+        var run = new SarifRun("My_Tool <x>", "1.0*", [], 0);
+
+        // Act
+        var md = run.ToMarkdown(1);
+
+        // Assert
+        Assert.Contains(@"# My\_Tool \<x\> Analysis", md);
+        Assert.Contains(@"**Tool:** My\_Tool \<x\> 1.0\*", md);
+    }
+
+    /// <summary>
+    ///     Test that each line break in a message (CRLF, LF, or CR) becomes a single space, so the finding
+    ///     stays on exactly one line of the report.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_MultiLineMessage_StaysOnOneLine()
+    {
+        // Arrange
+        var finding = new SarifFinding("R1", "warning", "a\r\nb\nc\rd", "src/A.cs", 10);
+        var run = new SarifRun("Tool", "1.0", [finding], 1);
+
+        // Act
+        var md = run.ToMarkdown(1);
+
+        // Assert: one line holds the whole message, with no line break inside it
+        var lines = md.Split('\n').Where(l => l.Contains("src/A.cs(10)", StringComparison.Ordinal)).ToList();
+        Assert.Single(lines);
+        Assert.Equal(@"src/A.cs(10): warning \[R1\] a b c d", lines[0].TrimEnd('\r', ' '));
+    }
+
+    /// <summary>
+    ///     Test that a custom heading is written exactly as supplied, so it may contain Markdown.
+    /// </summary>
+    [Fact]
+    public void SarifRun_ToMarkdown_CustomHeadingWithMarkdown_WrittenAsSupplied()
+    {
+        // Arrange
+        var run = new SarifRun("Tool", "1.0", [], 0);
+
+        // Act
+        var md = run.ToMarkdown(1, "Results for *main*");
+
+        // Assert
+        Assert.Contains("# Results for *main*", md);
+        Assert.DoesNotContain(@"\*main\*", md);
     }
 }
 

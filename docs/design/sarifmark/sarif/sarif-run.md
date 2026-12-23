@@ -29,12 +29,16 @@ excluded during parsing.
 
 **HasIssues**: `bool` — Derived; `true` when `ResultCount` is greater than `0`.
 
+**DefaultHeading**: `string` (internal) — Derived; `"{ToolName} Analysis"` with the tool name
+escaped by `EscapeMarkdown`. Used by `ToMarkdown` and by `SarifResults.ToMarkdown` for the
+numbered headings of a multi-run report, so every default heading is escaped in one place.
+
 #### Key Methods
 
 **ToMarkdown**: Generates a markdown string for this run's results.
 
 - *Parameters*: `int depth` — heading depth (1–6); `string? heading` — optional custom
-  heading text (default: `null`, which produces `"[ToolName] Analysis"`)
+  heading text, written as supplied (default: `null`, which produces `DefaultHeading`)
 - *Returns*: `string` — UTF-8 markdown content
 - *Preconditions*: `depth` must be between 1 and 6 inclusive.
 - *Postconditions*: Returns a non-null string containing the heading, tool attribution,
@@ -42,14 +46,24 @@ excluded during parsing.
 
 `ToMarkdown` calls `AppendHeader` to emit the main heading and tool/file lines, then calls
 `AppendIssuesSection` to emit the issues sub-heading at `depth + 1` (capped at 6),
-the count summary from `FormatFoundText`, and one formatted line per result from
-`FormatLocation` and `FormatMessage`. Each result line ends with a trailing two-space markdown
-hard line break.
+the count summary from `FormatFoundText`, and one formatted line per result,
+`LOCATION: LEVEL \[RULE\] MESSAGE`, from `FormatLocation` (at line start), `EscapeMarkdown`
+(level and rule ID), and `FormatMessage`. Each result line ends with a trailing two-space
+markdown hard line break.
+
+Every value taken from the SARIF file is escaped: the tool name and version on the
+`**Tool:**` line, the tool name in `DefaultHeading`, and each part of a result line. The
+brackets around the rule ID are written escaped too, so that no renderer can read `[RULE]` as
+a link reference (Pandoc, for example, links `[Issues]` to a heading named Issues). A custom
+`heading` is the caller's own text, not SARIF data, so it is written as supplied; this lets
+users format their heading with Markdown and keeps existing custom headings unchanged.
+SarifMark's own fixed text (`(no location)`, `Found N issues`, `Issues`, `**Files:** N`) is
+written as is.
 
 **FormatMessage**: Renders a finding's message as Markdown that cannot contain a broken link.
 
 - *Parameters*: `SarifFinding finding` — the finding whose `Message` and `RelatedLocations` are used
-- *Returns*: `string` — the Markdown-safe message text
+- *Returns*: `string` — the Markdown-safe message text, on a single line
 
 SARIF 2.1.0 §3.11.6 lets message text embed links written `[text](destination)`, where the
 destination is a non-negative integer naming a related location of the result, or a URI.
@@ -64,10 +78,14 @@ handles each construct as follows:
   `text` only.
 - `[](n)` with a matching location: `location` only.
 - `[text](URI)` with an absolute `http`, `https`, `ftp` or `mailto` URI without whitespace: a real Markdown link
-  `[text](URI)`, with `(`, `)`, `<`, `>`, `[`, `]`, `\` and `"` in the URI percent-encoded so it cannot end or
-  corrupt the link.
+  `[text](URI)`, with the text escaped by `EscapeMarkdown` and `(`, `)`, `<`, `>`, `[`, `]`, `\` and `"` in the URI
+  percent-encoded so it cannot end or corrupt the link. Each `&` in the URI is written as the `&amp;` entity, not
+  percent-encoded: renderers decode entity references in link destinations, so the rendered target is exactly the URI
+  (for example `?a=1&b=2` stays `?a=1&b=2`), while `%26` would change the meaning of the URI.
 - `[text](URI)` with any other URI (relative, fragment-only, `sarif:`, or a scheme such as `javascript:`):
-  `text (`, the URI in a code span, then `)`, for example ``text (`docs/notes.md`)``.
+  `text (`, the URI in a code span, then `)`, for example ``text (`docs/notes.md`)``. The code span uses a fence
+  longer than any backtick run in the URI, and its contents are not backslash-escaped, because escapes are not
+  processed inside code spans and would be shown literally.
 - `[text]()`: `text` only.
 - `\[` or `\]` anywhere: a literal bracket, never part of a link.
 - Any other `[` or `]`: a literal bracket.
@@ -80,24 +98,15 @@ inert, and cannot be mistaken for a working link. The same rendering is used for
 URIs with a scheme that must not become clickable (for example `javascript:` or `data:`),
 because SARIF messages come from tools whose output is not trusted (SARIF 2.1.0 §3.11.4.2).
 A `!` directly before a kept absolute link would turn it into an image, which a renderer fetches.
-`EscapeTrailingBang` therefore adds a backslash before the `!` — but only when the number of
-consecutive backslashes already before it is even, since an odd count (for example a message
-that already contains `\!`) has escaped it already and one more backslash would cancel that.
+Because every `!` from message text is escaped, the output before a kept link can never end in
+an unescaped `!`.
 
-*Markdown escaping.* The repository previously wrote message text verbatim and had no
-escaping. The only Markdown construct in message text that can produce a broken link is a
-square bracket, so all text outside a kept link has `[` and `]` written as `\[` and `\]`. This
-renders as the same text but cannot form a link or reference, whether the bracket came from a
-SARIF `\[` escape or was written bare (for example `array[i]`). Markdown reads backslashes in
-pairs, so a bracket escape only works when an odd number of backslashes precedes the bracket: a
-run of literal backslashes that ends at a bracket, or at the end of text that is followed by a
-bracket or closing parenthesis (as when a related location is shown in parentheses), is doubled
-as a whole, which keeps the count before the escaped bracket odd. Backslashes in link text
-decoded from SARIF escapes are always doubled; all other characters,
-including other backslashes, `*`, `_`, `<` and `{0}`, are written exactly as before. Text
-containing no square brackets is therefore byte-for-byte unchanged. Raw HTML and
-other Markdown syntax are not modified: SARIF producers must not emit them (§3.11.4.2) and they
-cannot produce the numeric-target defect.
+*Markdown escaping.* All text written outside a kept link destination or code span (the text
+between links, link text, and related locations) goes through `EscapeMarkdown`, so it renders
+as written, whether a bracket came from a SARIF `\[` escape or was written bare (for example
+`array[i]`), and whether the text contains `IReadOnlyList<Double>`, `__init__.py`, or
+`*stars*`. Because every backslash is doubled, a backslash from the SARIF text can never
+combine with a following escape or link bracket, so no backslash-parity tracking is needed.
 
 *Parsing rules.* Within link text, `\\`, `\[` and `\]` are escapes (§3.11.6) and an unescaped
 `[` disqualifies the link, so the bracket is treated as literal and scanning resumes after it
@@ -110,13 +119,57 @@ Related locations are searched by `id` as parsed by `SarifResults`; links to `id
 result's own `locations` array, or to other parts of the SARIF log, are not resolved and are
 reduced to their text like any unknown id.
 
-**FormatLocation**: Formats the location prefix for a single finding line.
+**FormatLocation**: Formats the location of a finding or related location as Markdown.
 
-- *Parameters*: `string? uri` — file URI; `int? startLine` — start line
-- *Returns*: `string` — location string for insertion into the report
+- *Parameters*: `string? uri` — file URI; `int? startLine` — start line; `bool atLineStart` —
+  true when the location begins a result line (default `false`)
+- *Returns*: `string` — escaped location string for insertion into the report
 
-When `uri` is null, empty, or whitespace, returns `"(no location)"`. When `uri` is set and
-`startLine` is null, returns `uri`. When both are set, returns `"uri(startLine)"`.
+When `uri` is null, empty, or whitespace, returns `"(no location)"`. Otherwise the URI is
+escaped by `EscapeMarkdown` (with `atLineStart`), and `"(startLine)"` is appended when the
+start line is known, for example `\_\_init\_\_.py(3)`.
+
+**EscapeMarkdown**: Escapes SARIF text so that Markdown renderers display it as written (see *Known limitations*).
+
+- *Parameters*: `string text` — plain text; `bool atLineStart` — true when the text begins a
+  line of the report (default `false`)
+- *Returns*: `string` — escaped Markdown text without line breaks
+
+This is the single escape routine for all SARIF-derived text; `AppendEscaped` is its shared
+worker, used by `FormatMessage` to append into one `StringBuilder`. It uses Markdown backslash
+escapes, which CommonMark, GitHub, and Pandoc all accept before any ASCII punctuation
+character. The text is processed in three steps:
+
+1. *Line breaks.* Each `\r\n`, `\r`, or `\n` becomes a single space (`\r\n` counts as one
+   break), so each finding stays on one line and no SARIF text can start a new Markdown block.
+   `CodeSpan` uses the same replacement.
+2. *Line start.* When `atLineStart` is true (only for the result location), leading whitespace
+   is removed, since four spaces would start a code block. Then, if the text starts with ASCII
+   digits followed by `.` or `)`, that delimiter is escaped (an ordered-list marker such as
+   `1.`); if it starts with ASCII letters followed by `.` or `)` and then a space or tab, that
+   delimiter is escaped (a Pandoc letter or Roman-numeral list marker such as `a.`, `B.`, or
+   `iv)`; file names such as `README.md` have no following whitespace and are left as is);
+   otherwise a leading ASCII punctuation character is escaped, which covers the block markers
+   `-`, `+`, `*`, `>`, `#`, `=`, parenthesized list markers such as `(a)`, and others.
+3. *Always escaped.* A backslash is written before every occurrence of
+   ``\ ` * _ { } [ ] < > # | ~ ^ $ & ! @``. These start code spans (`` ` ``), emphasis
+   (`*`, `_`), links and references (`[`, `]`), raw HTML, automatic links, and block quotes (`<`,
+   `>`), entities (`&`), headings (`#`), tables (`|`), strikethrough and Pandoc subscripts (`~`),
+   Pandoc superscripts (`^`), Pandoc math (`$`), Pandoc attributes (`{`, `}`), images (`!`), and
+   Pandoc citations (`@`, as in `@key`, `[@key]`, or `-@key`); every backslash is escaped too.
+
+Other punctuation, such as `( ) - + . / : = ' " % ? , ;`, is not escaped in the middle of a
+line, so paths, rule IDs, and versions stay readable in the raw report. These characters
+cannot start links, emphasis, code, HTML, or blocks in the middle of a line, and their
+line-start meanings are handled by step 2.
+
+*Known limitations.* Some renderer features are not prevented, so the rendered text can
+differ from the SARIF text: Pandoc smart punctuation (`--` to an en dash, `...` to an
+ellipsis, straight to curly quotes), and GitHub features applied after Markdown parsing:
+emoji codes such as `:warning:` replaced by an emoji, and `@mentions`, issue references
+such as `#12`, and bare URLs or e-mail addresses turned into links. The characters are
+still backslash-escaped where they are in the escape set, but GitHub may still apply these
+features.
 
 **FormatFoundText**: Produces a grammatically correct issues summary.
 

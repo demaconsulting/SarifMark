@@ -151,6 +151,111 @@ public sealed class SarifResultsTests : IDisposable
     }
 
     /// <summary>
+    ///     Test that Read still reads a file declaring a SARIF version other than 2.1.0 and reports a
+    ///     warning naming that version.
+    /// </summary>
+    [Fact]
+    public void SarifResults_Read_NonStandardVersion_ReportsWarning()
+    {
+        // Arrange - otherwise valid SARIF file declaring version 2.0.0
+        var filePath = PathHelpers.SafePathCombine(_testDirectory, "old-version.sarif");
+        File.WriteAllText(filePath, """
+            {
+                "version": "2.0.0",
+                "runs": [
+                    {
+                        "tool": { "driver": { "name": "OldTool", "version": "1.0.0" } },
+                        "results": [
+                            { "ruleId": "R1", "level": "warning", "message": { "text": "Issue" } }
+                        ]
+                    }
+                ]
+            }
+            """);
+
+        // Act
+        var results = SarifResults.Read(filePath);
+
+        // Assert - the file is read and a single warning names the declared version
+        Assert.Equal("OldTool", results.Runs[0].ToolName);
+        Assert.Single(results.Runs[0].Results);
+        var warning = Assert.Single(results.Warnings);
+        Assert.Equal("SARIF version '2.0.0' is not 2.1.0; the report may be incomplete.", warning);
+    }
+
+    /// <summary>
+    ///     Test that Read reports a version that is not a JSON string by its raw JSON text.
+    /// </summary>
+    [Fact]
+    public void SarifResults_Read_NonStringVersion_ReportsWarning()
+    {
+        // Arrange - SARIF file whose version is the number 2
+        var filePath = PathHelpers.SafePathCombine(_testDirectory, "number-version.sarif");
+        File.WriteAllText(filePath, """
+            {
+                "version": 2,
+                "runs": [ { "tool": { "driver": { "name": "Tool" } } } ]
+            }
+            """);
+
+        // Act
+        var results = SarifResults.Read(filePath);
+
+        // Assert
+        var warning = Assert.Single(results.Warnings);
+        Assert.Contains("SARIF version '2' is not 2.1.0", warning);
+    }
+
+    /// <summary>
+    ///     Test that Read replaces control characters in the declared version with \uXXXX escapes, so that
+    ///     no terminal escape sequence from the file reaches the console through the warning.
+    /// </summary>
+    [Fact]
+    public void SarifResults_Read_ControlCharactersInVersion_ReplacesThemInWarning()
+    {
+        // Arrange - SARIF file whose version holds an ANSI color sequence, a bell, and an 8-bit CSI
+        var filePath = PathHelpers.SafePathCombine(_testDirectory, "control-version.sarif");
+        File.WriteAllText(filePath, """
+            {
+                "version": "\u001b[31m2.0\u0007\u009b",
+                "runs": [ { "tool": { "driver": { "name": "Tool" } } } ]
+            }
+            """);
+
+        // Act
+        var results = SarifResults.Read(filePath);
+
+        // Assert
+        var warning = Assert.Single(results.Warnings);
+        Assert.Equal(
+            "SARIF version '\\u001B[31m2.0\\u0007\\u009B' is not 2.1.0; the report may be incomplete.",
+            warning);
+        Assert.DoesNotContain(warning, char.IsControl);
+    }
+
+    /// <summary>
+    ///     Test that Read reports no warnings for a SARIF 2.1.0 file.
+    /// </summary>
+    [Fact]
+    public void SarifResults_Read_Version210_ReportsNoWarnings()
+    {
+        // Arrange
+        var filePath = PathHelpers.SafePathCombine(_testDirectory, "current-version.sarif");
+        File.WriteAllText(filePath, """
+            {
+                "version": "2.1.0",
+                "runs": [ { "tool": { "driver": { "name": "Tool" } } } ]
+            }
+            """);
+
+        // Act
+        var results = SarifResults.Read(filePath);
+
+        // Assert
+        Assert.Empty(results.Warnings);
+    }
+
+    /// <summary>
     ///     Test that Read throws InvalidOperationException when runs is missing.
     /// </summary>
     [Fact]
@@ -737,8 +842,8 @@ public sealed class SarifResultsTests : IDisposable
         Assert.Contains("**Tool:** TestTool 1.0.0", markdown);
         Assert.Contains("## Issues", markdown);
         Assert.Contains("Found 2 issues", markdown);
-        Assert.Contains("src/MyClass.cs(42): warning [CA1001] Types that own disposable fields should be disposable", markdown);
-        Assert.Contains("src/Program.cs(15): error [CA2000] Dispose objects before losing scope", markdown);
+        Assert.Contains(@"src/MyClass.cs(42): warning \[CA1001\] Types that own disposable fields should be disposable", markdown);
+        Assert.Contains(@"src/Program.cs(15): error \[CA2000\] Dispose objects before losing scope", markdown);
     }
 
     /// <summary>
@@ -865,7 +970,7 @@ public sealed class SarifResultsTests : IDisposable
         var markdown = results.ToMarkdown(1);
 
         // Assert
-        Assert.Contains("(no location): error [RULE001] Error without location", markdown);
+        Assert.Contains(@"(no location): error \[RULE001\] Error without location", markdown);
     }
 
     /// <summary>
@@ -886,7 +991,7 @@ public sealed class SarifResultsTests : IDisposable
         var markdown = results.ToMarkdown(1);
 
         // Assert
-        Assert.Contains("src/File.cs: warning [RULE002] Warning with URI only", markdown);
+        Assert.Contains(@"src/File.cs: warning \[RULE002\] Warning with URI only", markdown);
         Assert.DoesNotContain("src/File.cs(", markdown);
     }
 
@@ -962,9 +1067,9 @@ public sealed class SarifResultsTests : IDisposable
         var markdown = results.ToMarkdown(1);
 
         // Assert - Each result line should end with two spaces for hard line break
-        Assert.Contains($"src/MyClass.cs(42): warning [CA1001] First issue  {Environment.NewLine}", markdown);
-        Assert.Contains($"src/Program.cs(15): error [CA2000] Second issue  {Environment.NewLine}", markdown);
-        Assert.Contains($"src/Helper.cs(7): note [CA3001] Third issue  {Environment.NewLine}", markdown);
+        Assert.Contains($@"src/MyClass.cs(42): warning \[CA1001\] First issue  {Environment.NewLine}", markdown);
+        Assert.Contains($@"src/Program.cs(15): error \[CA2000\] Second issue  {Environment.NewLine}", markdown);
+        Assert.Contains($@"src/Helper.cs(7): note \[CA3001\] Third issue  {Environment.NewLine}", markdown);
     }
 
     /// <summary>
@@ -1376,6 +1481,45 @@ public sealed class SarifResultsTests : IDisposable
     }
 
     /// <summary>
+    ///     Test that the default numbered headings of a multi-run report escape Markdown characters in
+    ///     the tool names.
+    /// </summary>
+    [Fact]
+    public void SarifResults_ToMarkdown_MultipleRunsToolNameWithMarkdown_EscapesDefaultHeadings()
+    {
+        // Arrange
+        var run1 = new SarifRun("My_Tool", "1.0", [], 0);
+        var run2 = new SarifRun("<Other>", "2.0", [], 0);
+        var results = new SarifResults(new List<SarifRun> { run1, run2 });
+
+        // Act
+        var md = results.ToMarkdown(1);
+
+        // Assert
+        Assert.Contains(@"# My\_Tool Analysis (#1)", md);
+        Assert.Contains(@"# \<Other\> Analysis (#2)", md);
+    }
+
+    /// <summary>
+    ///     Test that a custom heading in a multi-run report is written as supplied in each numbered heading.
+    /// </summary>
+    [Fact]
+    public void SarifResults_ToMarkdown_MultipleRunsCustomHeading_WrittenAsSupplied()
+    {
+        // Arrange
+        var run1 = new SarifRun("Tool1", "1.0", [], 0);
+        var run2 = new SarifRun("Tool2", "2.0", [], 0);
+        var results = new SarifResults(new List<SarifRun> { run1, run2 });
+
+        // Act
+        var md = results.ToMarkdown(1, "Scan of *main*");
+
+        // Assert
+        Assert.Contains("# Scan of *main* (#1)", md);
+        Assert.Contains("# Scan of *main* (#2)", md);
+    }
+
+    /// <summary>
     ///     Test that Exclude removes a finding whose Uri matches a single supplied glob pattern.
     /// </summary>
     [Fact]
@@ -1557,6 +1701,26 @@ public sealed class SarifResultsTests : IDisposable
         Assert.Equal("TestTool", filtered.Runs[0].ToolName);
         Assert.Equal("1.2.3", filtered.Runs[0].ToolVersion);
         Assert.Equal(5, filtered.Runs[0].FileCount);
+    }
+
+    /// <summary>
+    ///     Test that Exclude keeps the warnings found while reading, so they are not lost by filtering.
+    /// </summary>
+    [Fact]
+    public void SarifResults_Exclude_PreservesWarnings()
+    {
+        // Arrange
+        var findings = new List<SarifFinding>
+        {
+            new("R1", "warning", "msg", "bin/Debug/File.cs", null)
+        };
+        var results = new SarifResults([new SarifRun("TestTool", "1.0.0", findings)], ["Something to know."]);
+
+        // Act
+        var filtered = results.Exclude(["**/bin/**"]);
+
+        // Assert
+        Assert.Equal(["Something to know."], filtered.Warnings);
     }
 
     /// <summary>

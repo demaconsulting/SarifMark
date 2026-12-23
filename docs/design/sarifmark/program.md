@@ -67,7 +67,10 @@ usage synopsis (including `sarifmark help [topic]`) and the options table, and i
   written to disk.
 
 The method validates that `context.SarifFile` is non-null and non-whitespace; calls
-`SarifResults.Read`; reports the tool name, version, and result count; if
+`SarifResults.Read`; writes each entry of `sarifResults.Warnings` as `"Warning: {warning}"`
+through `context.WriteWarning`, which goes to stderr and does not change the exit code, so a
+file with an unexpected SARIF version is still processed and reported; reports the tool name,
+version, and result count; if
 `context.ExcludeGlobs` is non-empty, calls `sarifResults.Exclude(context.ExcludeGlobs)` and
 writes an `"Excluded {N} finding(s) matching --exclude patterns."` summary line where `N` is
 the number of findings removed across all runs; checks `context.Enforce` against
@@ -85,7 +88,8 @@ stack trace and terminate with a non-zero exit code.
 `ProcessSarifAnalysis` catches `FileNotFoundException` and `InvalidOperationException` from
 `SarifResults.Read`, routing them through `context.WriteError`. File-write failures
 (`IOException`, `UnauthorizedAccessException`, `ArgumentException`, `NotSupportedException`)
-are similarly caught and routed through `context.WriteError`.
+are similarly caught and routed through `context.WriteError`. Reading warnings are not errors:
+they are routed through `context.WriteWarning` and leave the exit code unchanged.
 
 ### Dependencies
 

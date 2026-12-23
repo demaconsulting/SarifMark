@@ -58,6 +58,16 @@ public record SarifRun
     public bool HasIssues => ResultCount > 0;
 
     /// <summary>
+    ///     Gets the default report heading, <c>{ToolName} Analysis</c>, as Markdown.
+    /// </summary>
+    /// <remarks>
+    ///     The tool name comes from the SARIF file, so it is escaped with <see cref="EscapeMarkdown"/> to
+    ///     render as written. <see cref="SarifResults"/> uses this property to build the numbered
+    ///     headings of a multi-run report, so every default heading is escaped in one place.
+    /// </remarks>
+    internal string DefaultHeading => $"{EscapeMarkdown(ToolName)} Analysis";
+
+    /// <summary>
     ///     Internal constructor to enforce that instances are only created through the validated parsing pipeline.
     /// </summary>
     /// <param name="toolName">The name of the analysis tool.</param>
@@ -75,8 +85,17 @@ public record SarifRun
     /// <summary>
     ///     Converts the SARIF run results to markdown format.
     /// </summary>
+    /// <remarks>
+    ///     All text taken from the SARIF file (tool name and version, locations, levels, rule IDs, and
+    ///     messages) is escaped so that Markdown renderers show it as written; see
+    ///     <see cref="EscapeMarkdown"/>. A custom heading is the caller's own text and is written as
+    ///     supplied, so it may contain Markdown formatting. Stateless and thread-safe.
+    /// </remarks>
     /// <param name="depth">The heading depth level (1-6) for the report title.</param>
-    /// <param name="heading">Optional custom heading. If null, empty, or whitespace, defaults to "[ToolName] Analysis".</param>
+    /// <param name="heading">
+    ///     Optional custom heading, written as supplied (not escaped). If null, empty, or whitespace,
+    ///     defaults to <see cref="DefaultHeading"/> ("[ToolName] Analysis" with the tool name escaped).
+    /// </param>
     /// <returns>Markdown representation of the SARIF run results.</returns>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when depth is not between 1 and 6.</exception>
     public string ToMarkdown(int depth, string? heading = null)
@@ -102,16 +121,16 @@ public record SarifRun
     /// </summary>
     /// <param name="sb">The StringBuilder to append to.</param>
     /// <param name="heading">The markdown heading prefix (e.g., "#", "##", "###").</param>
-    /// <param name="customHeading">Optional custom heading text. If null, empty, or whitespace, defaults to "[ToolName] Analysis".</param>
+    /// <param name="customHeading">Optional custom heading text, written as supplied. If null, empty, or whitespace, defaults to <see cref="DefaultHeading"/>.</param>
     private void AppendHeader(StringBuilder sb, string heading, string? customHeading)
     {
-        // Use custom heading or default to "[ToolName] Analysis"
-        var headingText = string.IsNullOrWhiteSpace(customHeading) ? $"{ToolName} Analysis" : customHeading;
+        // Use the caller's heading as supplied, or the default heading with the tool name escaped
+        var headingText = string.IsNullOrWhiteSpace(customHeading) ? DefaultHeading : customHeading;
         sb.AppendLine($"{heading} {headingText}");
         sb.AppendLine();
 
-        // Add tool info on separate line
-        sb.AppendLine($"**Tool:** {ToolName} {ToolVersion}");
+        // Add tool info on separate line, escaped because both values come from the SARIF file
+        sb.AppendLine($"**Tool:** {EscapeMarkdown(ToolName)} {EscapeMarkdown(ToolVersion)}");
 
         // Add file count on separate line
         sb.AppendLine($"**Files:** {FileCount}");
@@ -135,8 +154,12 @@ public record SarifRun
         {
             foreach (var result in Results)
             {
-                var locationInfo = FormatLocation(result.Uri, result.StartLine);
-                sb.AppendLine($"{locationInfo}: {result.Level} [{result.RuleId}] {FormatMessage(result)}  ");
+                // The location starts the line, so it is also guarded against block markers such as "- ", "1. ",
+                // or "a. ". The rule-ID brackets are escaped too, so that no renderer can read "[ruleId]" as a
+                // link reference.
+                var locationInfo = FormatLocation(result.Uri, result.StartLine, atLineStart: true);
+                sb.AppendLine(
+                    $"{locationInfo}: {EscapeMarkdown(result.Level)} \\[{EscapeMarkdown(result.RuleId)}\\] {FormatMessage(result)}  ");
             }
 
             sb.AppendLine();
@@ -160,19 +183,25 @@ public record SarifRun
     }
 
     /// <summary>
-    ///     Formats the location information for a result.
+    ///     Formats the location of a result or related location as Markdown, <c>uri(line)</c> or <c>uri</c>.
     /// </summary>
-    /// <param name="uri">The file URI.</param>
-    /// <param name="startLine">The starting line number.</param>
-    /// <returns>Formatted location string.</returns>
-    private static string FormatLocation(string? uri, int? startLine)
+    /// <remarks>
+    ///     The URI comes from the SARIF file, so it is escaped with <see cref="EscapeMarkdown"/>; for example
+    ///     <c>__init__.py</c> is written <c>\_\_init\_\_.py</c> so that it is not rendered as bold text.
+    /// </remarks>
+    /// <param name="uri">The file URI; null, empty, or whitespace means there is no location.</param>
+    /// <param name="startLine">The starting line number, or null when unknown.</param>
+    /// <param name="atLineStart">True when the location begins a line of the report (see <see cref="EscapeMarkdown"/>).</param>
+    /// <returns>The escaped location, or <c>(no location)</c> when <paramref name="uri"/> is blank.</returns>
+    private static string FormatLocation(string? uri, int? startLine, bool atLineStart = false)
     {
         if (string.IsNullOrWhiteSpace(uri))
         {
             return "(no location)";
         }
 
-        return startLine.HasValue ? $"{uri}({startLine})" : uri;
+        var escapedUri = EscapeMarkdown(uri, atLineStart);
+        return startLine.HasValue ? $"{escapedUri}({startLine})" : escapedUri;
     }
 
     /// <summary>
@@ -187,12 +216,13 @@ public record SarifRun
     ///     (plain text); an integer that names nothing keeps only the link text; an absolute
     ///     <c>http</c>, <c>https</c>, <c>ftp</c> or <c>mailto</c> URI stays a real Markdown link; any other
     ///     URI (relative, or a scheme such as <c>javascript:</c> that must not become clickable) becomes the
-    ///     link text followed by the URI in a code span. All remaining text has its square brackets escaped
-    ///     so that stray brackets cannot form links or references, and the SARIF escapes <c>\[</c> and
-    ///     <c>\]</c> are decoded to literal brackets (which are then Markdown-escaped like any other).
+    ///     link text followed by the URI in a code span. The SARIF escapes <c>\[</c> and <c>\]</c> are
+    ///     decoded to literal brackets, and all remaining text (and all link text) is then escaped with
+    ///     <see cref="EscapeMarkdown"/> so that it renders as written and can never form links,
+    ///     images, emphasis, or HTML.
     /// </remarks>
     /// <param name="finding">The finding whose message is rendered.</param>
-    /// <returns>The Markdown-safe message text.</returns>
+    /// <returns>The Markdown-safe message text, on a single line.</returns>
     private static string FormatMessage(SarifFinding finding)
     {
         var message = finding.Message;
@@ -213,7 +243,7 @@ public record SarifRun
             // A well-formed embedded link is rewritten; anything else starting with '[' is literal text
             if (message[i] == '[' && TryParseEmbeddedLink(message, i, out var text, out var destination, out var end))
             {
-                AppendEscaped(sb, pending.ToString(), escapeAllBackslashes: false, followedByLink: true);
+                AppendEscaped(sb, pending.ToString());
                 pending.Clear();
                 AppendEmbeddedLink(sb, text, destination, finding);
                 i = end;
@@ -224,7 +254,7 @@ public record SarifRun
             i++;
         }
 
-        AppendEscaped(sb, pending.ToString(), escapeAllBackslashes: false, followedByLink: false);
+        AppendEscaped(sb, pending.ToString());
         return sb.ToString();
     }
 
@@ -324,7 +354,7 @@ public record SarifRun
             var related = int.TryParse(destination, out var id)
                 ? finding.RelatedLocations.FirstOrDefault(r => r.Id == id && !string.IsNullOrWhiteSpace(r.Uri))
                 : null;
-            AppendTextWithDetail(sb, text, related == null ? null : EscapeText(FormatLocation(related.Uri, related.StartLine)));
+            AppendTextWithDetail(sb, text, related == null ? null : FormatLocation(related.Uri, related.StartLine));
             return;
         }
 
@@ -335,15 +365,13 @@ public record SarifRun
             return;
         }
 
-        // Absolute web-style URI: keep a real link, with the destination made safe for Markdown
+        // Absolute web-style URI: keep a real link, with the destination made safe for Markdown. Any '!'
+        // written before it is escaped, so the link can never become an image that is fetched when rendered.
         if (IsLinkableUri(destination))
         {
-            // A preceding '!' would turn the link into an image, which fetches the target when rendered
-            EscapeTrailingBang(sb);
-
             var linkText = text.Length > 0 ? text : destination;
             sb.Append('[');
-            AppendEscaped(sb, linkText, escapeAllBackslashes: true, followedByLink: false);
+            AppendEscaped(sb, linkText);
             sb.Append("](").Append(EncodeDestination(destination)).Append(')');
             return;
         }
@@ -356,11 +384,11 @@ public record SarifRun
     ///     Appends link text followed by an optional detail in parentheses.
     /// </summary>
     /// <param name="sb">The StringBuilder to append to.</param>
-    /// <param name="text">The decoded link text.</param>
+    /// <param name="text">The decoded link text, which is escaped here.</param>
     /// <param name="detail">The already Markdown-safe detail, or null when there is none.</param>
     private static void AppendTextWithDetail(StringBuilder sb, string text, string? detail)
     {
-        AppendEscaped(sb, text, escapeAllBackslashes: true, followedByLink: false);
+        AppendEscaped(sb, text);
 
         if (detail == null)
         {
@@ -387,10 +415,19 @@ public record SarifRun
     }
 
     /// <summary>
-    ///     Percent-encodes the characters that would end or corrupt an inline Markdown link destination.
+    ///     Encodes a URI as an inline Markdown link destination whose rendered target is exactly that URI.
     /// </summary>
+    /// <remarks>
+    ///     The characters that would end or corrupt the destination are percent-encoded. Each <c>&amp;</c> is
+    ///     written as the <c>&amp;amp;</c> entity instead, because renderers decode entity references in link
+    ///     destinations (so <c>?a=1&amp;amp;b=2</c> would otherwise become <c>?a=1&amp;b=2</c>), and
+    ///     percent-encoding it as <c>%26</c> would change the meaning of the URI.
+    /// </remarks>
     /// <param name="destination">The link destination.</param>
-    /// <returns>The destination safe to place between the parentheses of a Markdown link.</returns>
+    /// <returns>
+    ///     The destination safe to place between the parentheses of a Markdown link, which renders as the
+    ///     original URI.
+    /// </returns>
     private static string EncodeDestination(string destination)
     {
         var sb = new StringBuilder(destination.Length);
@@ -399,6 +436,11 @@ public record SarifRun
             if (c is '(' or ')' or '<' or '>' or '[' or ']' or '\\' or '"')
             {
                 sb.Append('%').Append(((int)c).ToString("X2"));
+            }
+            else if (c == '&')
+            {
+                // Renderers decode entities in destinations, so the entity restores exactly one literal '&'
+                sb.Append("&amp;");
             }
             else
             {
@@ -416,7 +458,7 @@ public record SarifRun
     /// <returns>The code span; line breaks in the text are replaced by spaces.</returns>
     private static string CodeSpan(string text)
     {
-        text = text.Replace("\r", " ").Replace("\n", " ");
+        text = ReplaceLineBreaks(text);
 
         // Find the longest backtick run so that the fence cannot be closed early
         var longest = 0;
@@ -432,104 +474,184 @@ public record SarifRun
         return $"{fence}{padding}{text}{padding}{fence}";
     }
 
+
     /// <summary>
-    ///     Escapes text for Markdown so that its square brackets can never form a link or reference.
+    ///     Escapes text taken from a SARIF file so that Markdown renderers display it as written.
     /// </summary>
     /// <remarks>
-    ///     The text is always written inside parentheses, so a trailing backslash run is doubled too.
+    ///     <para>
+    ///         SARIF text (tool names, versions, locations, levels, rule IDs, and messages) is plain text, but
+    ///         the report is Markdown, so characters such as <c>_</c>, <c>*</c>, <c>&lt;</c>, and <c>[</c>
+    ///         would otherwise be rendered as emphasis, HTML, or links, and text such as
+    ///         <c>IReadOnlyList&lt;Double&gt;</c> or <c>__init__.py</c> would be changed or hidden. This is the
+    ///         single routine that makes SARIF text literal; the escaping uses Markdown backslash escapes,
+    ///         which CommonMark, GitHub, and Pandoc all accept for ASCII punctuation. The text is processed
+    ///         in three steps:
+    ///     </para>
+    ///     <list type="number">
+    ///         <item>
+    ///             <description>
+    ///                 Each line break (<c>\r\n</c>, <c>\r</c>, or <c>\n</c>) becomes a single space, so each
+    ///                 finding stays on one line of the report and no SARIF text can start a new block.
+    ///             </description>
+    ///         </item>
+    ///         <item>
+    ///             <description>
+    ///                 When <paramref name="atLineStart"/> is true, leading whitespace is removed (four or more
+    ///                 spaces would start a code block), the <c>.</c> or <c>)</c> after leading digits is
+    ///                 escaped (an ordered-list marker such as <c>1.</c>), the <c>.</c> or <c>)</c> after
+    ///                 leading ASCII letters is escaped when a space or tab follows it (a Pandoc letter or
+    ///                 Roman-numeral list marker such as <c>a. </c>, <c>B. </c>, or <c>iv) </c>; file names
+    ///                 such as <c>README.md</c> are left as is), and otherwise a leading ASCII punctuation
+    ///                 character is escaped (block markers such as <c>-</c>, <c>+</c>, <c>&gt;</c>, <c>#</c>,
+    ///                 <c>=</c>, or <c>(a)</c>).
+    ///             </description>
+    ///         </item>
+    ///         <item>
+    ///             <description>
+    ///                 Every occurrence of <c>\ ` * _ { } [ ] &lt; &gt; # | ~ ^ $ &amp; ! @</c> is preceded by
+    ///                 a backslash. These start code spans, emphasis, links, images, HTML, entities, headings,
+    ///                 tables, strikethrough, Pandoc citations, and Pandoc superscripts, subscripts, math, and
+    ///                 attributes. Other punctuation (such as <c>( ) - + . / : = ' " % ? , ;</c>) is kept as is
+    ///                 so that paths, rule IDs, and versions stay readable; it cannot start links, emphasis,
+    ///                 code, HTML, or blocks in the middle of a line, and its line-start meanings are handled
+    ///                 by step 2.
+    ///             </description>
+    ///         </item>
+    ///     </list>
+    ///     <para>
+    ///         Known limitations: some renderer features are not prevented, so the rendered text can differ
+    ///         from the SARIF text. These are Pandoc smart punctuation (<c>--</c> to an en dash, <c>...</c> to
+    ///         an ellipsis, and straight to curly quotes) and GitHub features applied after Markdown parsing:
+    ///         emoji codes such as <c>:warning:</c> replaced by an emoji, and mentions, issue references such
+    ///         as <c>#12</c>, and bare URLs or e-mail addresses turned into links. The characters are still
+    ///         backslash-escaped where they are in the escape set, but GitHub may still apply these features.
+    ///         Stateless and thread-safe.
+    ///     </para>
     /// </remarks>
-    /// <param name="text">The text to escape.</param>
-    /// <returns>The escaped text.</returns>
-    private static string EscapeText(string text)
+    /// <param name="text">The plain text to escape. Must not be null; may be empty.</param>
+    /// <param name="atLineStart">True when the text begins a line of the report.</param>
+    /// <returns>The escaped Markdown text, without line breaks.</returns>
+    internal static string EscapeMarkdown(string text, bool atLineStart = false)
     {
-        var sb = new StringBuilder(text.Length);
-        AppendEscaped(sb, text, escapeAllBackslashes: false, followedByLink: true);
+        var sb = new StringBuilder(text.Length + 8);
+        AppendEscaped(sb, text, atLineStart);
         return sb.ToString();
     }
 
     /// <summary>
-    ///     Appends text with its square brackets escaped as <c>\[</c> and <c>\]</c>.
+    ///     Appends text escaped by the rules of <see cref="EscapeMarkdown"/>.
     /// </summary>
     /// <remarks>
-    ///     Markdown reads a run of backslashes in pairs, so a bracket escape only works when the number of
-    ///     backslashes directly before the bracket is odd. A run of literal backslashes that ends at a bracket
-    ///     (or at the end of the text when the text is followed by a bracket or parenthesis) is therefore
-    ///     doubled as a whole, which keeps the run's parity correct once the bracket's own escape is added.
-    ///     Other backslashes are written verbatim, as SarifMark has always done for message text, unless the
-    ///     text has been decoded from SARIF link-text escapes, in which case every backslash is doubled.
+    ///     Shared worker for <see cref="EscapeMarkdown"/> and the message formatter, which builds its output
+    ///     in a single <see cref="StringBuilder"/>.
     /// </remarks>
     /// <param name="sb">The StringBuilder to append to.</param>
-    /// <param name="text">The decoded text.</param>
-    /// <param name="escapeAllBackslashes">True to double every backslash.</param>
-    /// <param name="followedByLink">True when the next output character is a bracket or parenthesis.</param>
-    private static void AppendEscaped(StringBuilder sb, string text, bool escapeAllBackslashes, bool followedByLink)
+    /// <param name="text">The plain text to escape. Must not be null; may be empty.</param>
+    /// <param name="atLineStart">True when the text begins a line of the report.</param>
+    private static void AppendEscaped(StringBuilder sb, string text, bool atLineStart = false)
     {
-        var i = 0;
-        while (i < text.Length)
-        {
-            if (text[i] is '[' or ']')
-            {
-                sb.Append('\\').Append(text[i]);
-                i++;
-            }
-            else if (text[i] == '\\')
-            {
-                // Find the end of the backslash run so the whole run is doubled or left alone together
-                var end = i;
-                while (end < text.Length && text[end] == '\\')
-                {
-                    end++;
-                }
+        // Step 1: keep the finding on one line by turning each line break into a single space
+        text = ReplaceLineBreaks(text);
+        var start = 0;
 
-                var doubled = escapeAllBackslashes || RunIsFollowedByBracket(text, end, followedByLink);
-                sb.Append('\\', doubled ? 2 * (end - i) : end - i);
-                i = end;
-            }
-            else
+        // Step 2: at the start of a line, stop the text from forming a code block, list, quote, or heading
+        if (atLineStart)
+        {
+            text = text.TrimStart();
+
+            var digits = 0;
+            while (digits < text.Length && char.IsAsciiDigit(text[digits]))
             {
-                sb.Append(text[i]);
-                i++;
+                digits++;
             }
+
+            if (digits > 0 && digits < text.Length && text[digits] is '.' or ')')
+            {
+                // Ordered-list marker such as "1." or "2)": escape the delimiter after the digits
+                sb.Append(text, 0, digits).Append('\\').Append(text[digits]);
+                start = digits + 1;
+            }
+            else if (IsLetterListMarker(text, out var letters))
+            {
+                // Pandoc letter or Roman-numeral list marker such as "a. ", "B.  ", or "iv) ": escape the delimiter
+                sb.Append(text, 0, letters).Append('\\').Append(text[letters]);
+                start = letters + 1;
+            }
+            else if (text.Length > 0 && IsAsciiPunctuation(text[0]))
+            {
+                // Any other block marker starts with ASCII punctuation, which may always be escaped
+                sb.Append('\\').Append(text[0]);
+                start = 1;
+            }
+        }
+
+        // Step 3: escape every character that has an inline meaning anywhere in a line
+        for (var i = start; i < text.Length; i++)
+        {
+            if (AlwaysEscaped.Contains(text[i]))
+            {
+                sb.Append('\\');
+            }
+
+            sb.Append(text[i]);
         }
     }
 
     /// <summary>
-    ///     Determines whether the text position after a backslash run holds, or will be followed by, a bracket.
-    /// </summary>
-    /// <param name="text">The text being escaped.</param>
-    /// <param name="end">The index just after the backslash run.</param>
-    /// <param name="followedByLink">True when the text is followed by a bracket or parenthesis in the output.</param>
-    /// <returns>True when the backslash run would otherwise interact with a following bracket.</returns>
-    private static bool RunIsFollowedByBracket(string text, int end, bool followedByLink)
-    {
-        return end < text.Length ? text[end] is '[' or ']' : followedByLink;
-    }
-
-    /// <summary>
-    ///     Escapes a trailing <c>!</c> in the output so that a link appended next cannot become an image.
+    ///     The characters that <see cref="EscapeMarkdown"/> escapes wherever they appear.
     /// </summary>
     /// <remarks>
-    ///     An image would be fetched when the report is rendered. The <c>!</c> is already escaped when an
-    ///     odd number of backslashes precedes it, so a backslash is added only when that count is even.
+    ///     All are ASCII punctuation, so a preceding backslash is a valid escape in CommonMark, GitHub, and
+    ///     Pandoc Markdown. Escaping every backslash means a backslash from the SARIF text can never combine
+    ///     with a following character (or a following link bracket) to form an escape of its own. The
+    ///     <c>@</c> is escaped because Pandoc reads <c>@key</c>, <c>[@key]</c>, and <c>-@key</c> as citations.
     /// </remarks>
-    /// <param name="sb">The output written so far.</param>
-    private static void EscapeTrailingBang(StringBuilder sb)
+    private const string AlwaysEscaped = "\\`*_{}[]<>#|~^$&!@";
+
+    /// <summary>
+    ///     Determines whether text starts with ASCII letters followed by <c>.</c> or <c>)</c> and then a space or
+    ///     tab, which Pandoc can read as a letter or Roman-numeral list marker.
+    /// </summary>
+    /// <remarks>
+    ///     This matches every Pandoc letter and Roman-numeral marker and some text that is not a marker (such
+    ///     as <c>xyz. </c>); escaping that text is harmless because it renders the same. Without the following
+    ///     space or tab no renderer reads a list marker, so file names such as <c>a.py</c> are not matched.
+    /// </remarks>
+    /// <param name="text">The text, with line breaks already replaced and leading whitespace removed.</param>
+    /// <param name="letters">The number of leading ASCII letters, which is the index of the delimiter.</param>
+    /// <returns><see langword="true"/> when the text starts with such a marker; otherwise <see langword="false"/>.</returns>
+    private static bool IsLetterListMarker(string text, out int letters)
     {
-        if (sb.Length == 0 || sb[^1] != '!')
+        letters = 0;
+        while (letters < text.Length && char.IsAsciiLetter(text[letters]))
         {
-            return;
+            letters++;
         }
 
-        // Count the consecutive backslashes directly before the '!'
-        var backslashes = 0;
-        for (var i = sb.Length - 2; i >= 0 && sb[i] == '\\'; i--)
-        {
-            backslashes++;
-        }
+        return letters > 0 &&
+               letters + 1 < text.Length &&
+               text[letters] is '.' or ')' &&
+               text[letters + 1] is ' ' or '\t';
+    }
 
-        if (backslashes % 2 == 0)
-        {
-            sb.Insert(sb.Length - 1, '\\');
-        }
+    /// <summary>
+    ///     Determines whether a character is ASCII punctuation, which Markdown allows to be backslash-escaped.
+    /// </summary>
+    /// <param name="c">The character to test.</param>
+    /// <returns><see langword="true"/> for a printable ASCII character that is not a letter or digit.</returns>
+    private static bool IsAsciiPunctuation(char c)
+    {
+        return c > ' ' && c < '\u007F' && !char.IsAsciiLetterOrDigit(c);
+    }
+
+    /// <summary>
+    ///     Replaces each line break with a single space.
+    /// </summary>
+    /// <param name="text">The text to process.</param>
+    /// <returns>The text with each <c>\r\n</c>, <c>\r</c>, and <c>\n</c> replaced by one space.</returns>
+    private static string ReplaceLineBreaks(string text)
+    {
+        return text.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ');
     }
 }

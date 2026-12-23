@@ -66,6 +66,18 @@ you are unsure of the current working directory.
 Ensure the SARIF file conforms to the SARIF 2.1.0 specification. Run the file through the SARIF
 validator at the SARIF website before passing it to SarifMark.
 
+### SARIF Version Warning
+
+`Warning: SARIF version '...' is not 2.1.0; the report may be incomplete.` means the file declares a SARIF version
+other than 2.1.0. SarifMark reads the file anyway and the exit code is not changed, but parts of what SarifMark
+expects in SARIF 2.1.0 may be missing from the report. Configure the analysis tool to write SARIF 2.1.0 if it can.
+
+### Backslashes in the Report
+
+The report escapes Markdown characters in SARIF text with backslashes, such as `\_\_init\_\_.py` or `\[rule\]`, so
+that a Markdown renderer shows the text as written. View the report rendered, or read the SARIF file itself
+when processing results in code.
+
 ### Missing `--sarif` Parameter
 
 Analysis mode requires `--sarif`. Provide a valid SARIF file path or use `--validate` to run

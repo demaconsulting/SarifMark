@@ -47,6 +47,14 @@ command-line arguments.
   always writes to the log if open.
 - *Constraints*: None.
 
+**Context.WriteWarning**: Writes a warning message without changing the exit code.
+
+- *Type*: In-process .NET instance method
+- *Role*: Provider
+- *Contract*: Accepts `string message`; writes to `Console.Error` in yellow unless `Silent` is
+  `true`; always writes to the log if open; never changes `ExitCode`.
+- *Constraints*: Not safe for concurrent use (it temporarily changes `Console.ForegroundColor`).
+
 **Context properties**: The read-only parsed state exposed to the application layer.
 
 - *Type*: In-process .NET instance properties

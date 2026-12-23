@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "CodeQL",
+          "semanticVersion": "2.20.0"
+        }
+      },
+      "artifacts": [
+        { "location": { "uri": "src/Rendering/ClassRenderer.Members.cs" } },
+        { "location": { "uri": "src/pkg/__init__.py" } }
+      ],
+      "results": [
+        {
+          "ruleId": "cs/useless-upcast",
+          "level": "note",
+          "message": {
+            "text": "There is no need to upcast from [null](1) to [IReadOnlyList<Double>](2) - the conversion can be done implicitly."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "src/Rendering/ClassRenderer.Members.cs" },
+                "region": { "startLine": 115 }
+              }
+            }
+          ],
+          "relatedLocations": [
+            {
+              "id": 1,
+              "physicalLocation": {
+                "artifactLocation": { "uri": "src/Rendering/ClassRenderer.Members.cs" },
+                "region": { "startLine": 115 }
+              }
+            },
+            {
+              "id": 2,
+              "physicalLocation": {
+                "artifactLocation": { "uri": "src/Rendering/ClassRenderer.Members.cs" },
+                "region": { "startLine": 20 }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "py/unused-import",
+          "level": "warning",
+          "message": {
+            "text": "Import of 'os' is not used."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "src/pkg/__init__.py" },
+                "region": { "startLine": 3 }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "custom/<rule>*_name_|#1",
+          "level": "error",
+          "message": {
+            "text": "Use *emphasis* and __bold__ sparingly."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "src/pkg/__init__.py" },
+                "region": { "startLine": 7 }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "py/multi-line",
+          "level": "warning",
+          "message": {
+            "text": "First line.\nSecond line.\r\nThird line."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "src/pkg/__init__.py" },
+                "region": { "startLine": 9 }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

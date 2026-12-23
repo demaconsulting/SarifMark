@@ -80,3 +80,14 @@ the link text followed by the related location in `file(line)` form, that a web 
 as a code span, an unmatched id is reduced to its text, escaped brackets are literal, and no `](1)` or `](7)` remains.
 The exact rendering rules are verified at the unit level (see *SarifRun Verification Design*).
 This scenario is tested by `Sarif_GenerateReport_EmbeddedLinks_ResolvesRelatedLocations`.
+**Sarif_GenerateReport_MarkdownCharacters_RenderLiterally**: Read `markdown-characters.sarif`, a CodeQL-style file
+with the `cs/useless-upcast` message `... from [null](1) to [IReadOnlyList<Double>](2) - ...`, a finding in
+`__init__.py`, a rule ID and message with Markdown punctuation, and a multi-line message, and call `ToMarkdown(1)`;
+assert both related locations are resolved, `IReadOnlyList\<Double\>` keeps its escaped angle brackets, the file
+name, rule ID, and message characters are escaped, and the multi-line message is written on its result line with each
+line break as a space.
+This scenario is tested by `Sarif_GenerateReport_MarkdownCharacters_RenderLiterally`.
+
+**Sarif_Read_NonStandardVersion_ReportsWarning**: Read `old-version.sarif`, which declares SARIF version `2.0.0`;
+assert the run and its finding are read and exactly one warning names version `2.0.0`.
+This scenario is tested by `Sarif_Read_NonStandardVersion_ReportsWarning`.
