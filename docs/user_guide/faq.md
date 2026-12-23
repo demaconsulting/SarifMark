@@ -69,8 +69,8 @@ validator at the SARIF website before passing it to SarifMark.
 ### SARIF Version Warning
 
 `Warning: SARIF version '...' is not 2.1.0; the report may be incomplete.` means the file declares a SARIF version
-other than 2.1.0. SarifMark reads the file anyway and the exit code is not changed, but parts that SarifMark expects
-in SARIF 2.1.0 may be missing from the report. Configure the analysis tool to write SARIF 2.1.0 if it can.
+other than 2.1.0. SarifMark reads the file anyway and the exit code is not changed, but parts of what SarifMark
+expects in SARIF 2.1.0 may be missing from the report. Configure the analysis tool to write SARIF 2.1.0 if it can.
 
 ### Backslashes in the Report
 

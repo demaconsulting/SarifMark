@@ -71,8 +71,8 @@ Read the exit code first, then find the message you see below and apply the fix 
   (example: [[#broken]]).
 - `Invalid SARIF file: ...`: The JSON lacks `version`, a non-empty `runs` array, or `tool.driver` ([[sarif-input]]).
 - `Warning: SARIF version '...' is not 2.1.0`: The file declares another SARIF version. The tool reads it anyway and
-  the exit code is not changed, but parts the tool expects in 2.1.0 may be missing from the report. Produce SARIF
-  2.1.0 if the analyzer can ([[sarif-input]]).
+  the exit code is not changed, but parts of what the tool expects in 2.1.0 may be missing from the report. Produce
+  SARIF 2.1.0 if the analyzer can ([[sarif-input]]).
 - `Issues found in SARIF file`: --enforce found findings ([[quality-gates]]).
 - `Failed to write report`: The folder of --report cannot be created (a file has its name) or the file is locked.
 - `Failed to open log file`: The folder of --log cannot be created (a file has its name) or the file is locked.
