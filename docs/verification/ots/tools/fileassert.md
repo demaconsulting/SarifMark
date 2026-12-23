@@ -3,9 +3,17 @@
 ### Verification Approach
 
 FileAssert is verified through its built-in `--validate` self-validation mechanism. Running
-`fileassert --validate` executes five internal test scenarios that confirm the tool is
-installed and all advertised features are functioning correctly: version display, help display,
-result file generation, file existence assertion, and content assertion.
+`fileassert --validate` executes internal test scenarios that confirm the tool is installed and
+all advertised features are functioning correctly; the seven scenarios below cover the features
+SarifMark uses: version display, help display, result file generation, file existence assertion,
+content assertion, PDF assertion, and zip archive assertion.
+
+FileAssert is also used throughout the pipeline to validate build outputs and generated documents
+before ReqStream runs: the package SBOMs in the build job, and the SonarCloud report and the Build
+Notes, Code Quality, Review Plan, Review Report, Design, Verification, and User Guide PDFs in the
+build-docs job. If FileAssert were non-functional, these validation steps would fail or produce
+incorrect results, causing `reqstream --enforce` to report missing test coverage and fail the
+build.
 
 ### Test Environment
 
@@ -16,7 +24,7 @@ Tests require:
 
 ### Acceptance Criteria
 
-All five self-validation scenarios must pass with exit code 0 and zero failures, confirming
+All seven self-validation scenarios below must pass with exit code 0 and zero failures, confirming
 that FileAssert is correctly installed and all advertised features are operational.
 
 ### Test Scenarios
@@ -44,3 +52,13 @@ This scenario is tested by `FileAssert_File`.
 assertion that checks a file contains expected text and confirms the assertion passes when
 the content is present.
 This scenario is tested by `FileAssert_Text`.
+
+**FileAssert_Pdf**: The `FileAssert_Pdf` self-validation scenario runs PDF metadata,
+page-count, and page-text assertions and confirms the assertions pass when the PDF carries the
+expected metadata, pages, and text.
+This scenario is tested by `FileAssert_Pdf`.
+
+**FileAssert_Zip**: The `FileAssert_Zip` self-validation scenario runs assertions on the
+entries of a zip archive and confirms the assertions pass when the archive contains the expected
+entries with the expected content.
+This scenario is tested by `FileAssert_Zip`.

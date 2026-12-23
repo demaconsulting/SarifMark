@@ -26,8 +26,8 @@ Local items:
 OTS items:
 
 - **BuildMark**, **DemaConsulting.HelpCards**, **DemaConsulting.TestResults**, **FileAssert**,
-  **Microsoft.Extensions.FileSystemGlobbing**, **Pandoc**, **ReqStream**, **ReviewMark**, **SbomMark**, **SonarMark**,
-  **SysML2Tools**, **VersionMark**, **WeasyPrint**, **xUnit v3**: integration and usage design for each OTS
+  **Microsoft.Extensions.FileSystemGlobbing**, **PrintMark**, **ReqStream**, **ReviewMark**, **SbomMark**,
+  **SonarMark**, **SysML2Tools**, **VersionMark**, **xUnit v3**: integration and usage design for each OTS
   software item used in the project pipeline.
 
 The CI pipeline converts this repository's own CodeQL results with the SarifMark built by the same run, after

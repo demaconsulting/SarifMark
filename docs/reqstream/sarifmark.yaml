@@ -452,7 +452,7 @@ sections:
         justification: >-
           Reports are routinely included in larger documents that are checked with
           strict link validation (for example PrintMark --strict, PM0006). Copying an
-          embedded link such as [text](1) verbatim would fail that check and would
+          embedded link such as `[text](1)` verbatim would fail that check and would
           lose the location it refers to, so the tool resolves it when generating
           the report.
         tags: [system]

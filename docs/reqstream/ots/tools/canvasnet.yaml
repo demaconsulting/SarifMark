@@ -6,24 +6,25 @@ sections:
     sections:
       - title: CanvasNet Requirements
         requirements:
-          - id: SarifMark-OTS-CanvasNet-PandocFilter
-            title: CanvasNet shall render the diagrams of the documents as a Pandoc filter.
-            justification: |
-              Every document definition runs docs/filters/canvasnet.lua, the shim that starts
-              'canvasnet pandoc-filter' to draw the diagrams of the document while Pandoc converts
-              it. The self-validation test CanvasNetTool_PandocFilter confirms the filter protocol.
-            tags: [ots]
-            tests:
-              - CanvasNetTool_PandocFilter
-
           - id: SarifMark-OTS-CanvasNet-Render
-            title: CanvasNet shall render SVG images to PNG and compare rendered images.
+            title: CanvasNet shall render SVG drawings to PNG images.
             justification: |
-              docs/images/render-hero.ps1 draws the README hero banner from its SVG source and, with
-              -Check, compares the result with the committed PNG. The self-validation tests confirm
-              SVG rendering and image comparison.
+              docs/images/render-hero.ps1 draws the README banner (docs/images/hero.png) from its SVG
+              source (docs/images/hero.svg) with 'canvasnet render'. A broken renderer would leave the
+              README banner stale or wrong. The self-validation test CanvasNetTool_RenderPng confirms
+              SVG rendering to PNG.
             tags: [ots]
             tests:
-              - CanvasNetTool_RenderSvg
               - CanvasNetTool_RenderPng
+
+          - id: SarifMark-OTS-CanvasNet-Compare
+            title: >-
+              CanvasNet shall compare two images against difference thresholds and exit with a non-zero
+              code when they differ beyond the thresholds.
+            justification: |
+              'docs/images/render-hero.ps1 -Check', run by lint.ps1 and fix.ps1, checks that the committed
+              README banner is current with 'canvasnet compare'. A broken comparison would hide a stale
+              banner. The self-validation test CanvasNetTool_Compare confirms image comparison.
+            tags: [ots]
+            tests:
               - CanvasNetTool_Compare
