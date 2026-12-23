@@ -75,7 +75,7 @@ sections:
                   compare equal to another finding only when the related locations are
                   equal element by element.
                 justification: >-
-                  Embedded message links of the form [text](n) refer to a related
+                  Embedded message links of the form `[text](n)` refer to a related
                   location by its id (SARIF 2.1.0 section 3.11.6), so the finding must
                   carry those locations for the report formatter to resolve the links
                   without needing the original SARIF file. They change how the message

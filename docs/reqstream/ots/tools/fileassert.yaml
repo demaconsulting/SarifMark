@@ -55,3 +55,25 @@ sections:
             tags: [ots]
             tests:
               - FileAssert_Text
+
+          - id: SarifMark-OTS-FileAssert-Pdf
+            title: FileAssert shall verify the metadata, page count, and text of PDF documents.
+            justification: |
+              PDF assertions on the metadata, minimum page count, and text of each document
+              compiled by PrintMark provide the OTS evidence for PrintMark. The self-validation
+              test FileAssert_Pdf confirms PDF assertion works correctly in the installed
+              environment.
+            tags: [ots]
+            tests:
+              - FileAssert_Pdf
+
+          - id: SarifMark-OTS-FileAssert-Zip
+            title: FileAssert shall verify the entries of zip archives.
+            justification: |
+              Zip archive assertions on the tool package confirm that it carries the CycloneDX
+              and SPDX SBOMs, providing the package evidence for SbomMark. The self-validation
+              test FileAssert_Zip confirms zip archive assertion works correctly in the
+              installed environment.
+            tags: [ots]
+            tests:
+              - FileAssert_Zip

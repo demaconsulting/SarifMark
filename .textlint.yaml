@@ -50,6 +50,8 @@ words:
   - nestings
   - netstandard
   - nullglob
+  - pdfa
+  - printmark
   - SARIF
   - sbommark
   - sboms
@@ -62,6 +64,7 @@ words:
   - thirdparty
   - unidirectionality
   - venv
+  - Visio
   - yamlfix
 ignorePaths:
   - '**/.git/**'
