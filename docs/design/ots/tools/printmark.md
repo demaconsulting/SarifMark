@@ -26,8 +26,9 @@ toolchain.
   linked table of contents from the heading structure.
 - **Metadata overrides** — the version and date of the build are given on the command line
   (`--meta version` and `--meta date`).
-- **Strict mode** — `--strict` turns unresolved links and anchors, project, metadata, and theme
-  warnings, and PDF/A findings into errors that fail the compilation.
+- **Strict mode** — `--strict` fails the build on errors and on the warnings that strict mode turns into errors,
+  such as a broken link, a missing or unreadable picture, or a project or theme warning; some layout and content
+  warnings (for example PM0004, PM0007, and PM0011) remain non-fatal warnings under `--strict` and still exit 0.
 - **PDF/A-3u output** with a tagged PDF/UA structure.
 - **Native drawing of diagrams and pictures** — Mermaid diagrams, the SVG views that SysML2Tools
   renders, and the SVG and PNG pictures in `docs/images/` are drawn into the PDF. Pictures are
@@ -54,7 +55,11 @@ PrintMark is invoked as a .NET tool from CI pipeline steps in the build-docs job
    ```
 
    The output file name is given on the command line because the project files do not set
-   `output`. Paths in a project file are relative to the folder of the project file.
+   `output`. Paths in a project file are relative to the folder of the project file. The requirements and
+   trace matrix collections are compiled in two passes, because the evidence for them exists only after they
+   are compiled: pass 1 compiles them from the evidence generated so far and FileAssert asserts the PDFs,
+   then ReqStream `--enforce` consumes that evidence and the two collections are compiled and asserted
+   again.
 4. FileAssert subsequently validates each generated PDF file for existence, metadata, page
    count, and content.
 5. The generated PDF files are published as release artifacts.

@@ -26,10 +26,42 @@ tests:
               count: 1
               text:
                 - contains: CycloneDX
+                - contains: pkg:nuget/DemaConsulting.HelpCards@
+                - contains: pkg:nuget/DemaConsulting.TestResults@
             - pattern: _manifest/spdx_2.3/manifest.spdx.json
               count: 1
               text:
                 - contains: SPDX-2.3
+
+  # --- SBOMS EXTRACTED FROM THE PACKAGE ---
+  - name: SbomMark_ExtractedSboms
+    description: SbomMark extracted one standalone CycloneDX and one SPDX SBOM named after the tool package
+    tags: [sbommark]
+    files:
+      - pattern: src/DemaConsulting.SarifMark/bin/Release/DemaConsulting.SarifMark.*.cdx.json
+        count: 1
+        text:
+          - contains: CycloneDX
+          - contains: pkg:nuget/demaconsulting.sarifmark@
+      - pattern: src/DemaConsulting.SarifMark/bin/Release/DemaConsulting.SarifMark.*.spdx.json
+        count: 1
+        text:
+          - contains: SPDX-2.3
+          - contains: DemaConsulting.SarifMark
+
+  # --- SBOM DEPENDENCY REPORT ---
+  # The Build Notes include the SbomMark dependency report of the released package, with its build-time components.
+  - name: SbomMark_ReportBuildDependencies
+    description: The SbomMark dependency report lists the shipped and the build-time components of the package
+    tags: [build-notes]
+    files:
+      - pattern: docs/build_notes/generated/sbom.md
+        count: 1
+        text:
+          - contains: Dependency Report
+          - contains: Shipped Components
+          - contains: Build-Time and Development Dependencies
+          - contains: Microsoft.SourceLink.GitHub
 
   # --- BUILD NOTES ---
   - name: PrintMark_BuildNotesPdf
@@ -51,6 +83,7 @@ tests:
           text:
             - contains: Build Notes
             - contains: Dependency Report
+            - contains: Shipped Components
             - contains: DemaConsulting.TestResults
 
   # --- CODE QUALITY ---
