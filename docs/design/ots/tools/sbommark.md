@@ -26,17 +26,16 @@ can use them to inventory its dependencies and match them against vulnerability 
 
 ### Integration Pattern
 
-The MSBuild extension is a build-time package reference of the tool project
-(`PrivateAssets="all"`), so it never becomes a dependency of the tool package. The tool project sets
-no SBOM identity or supplier properties: the identity of the SBOM comes from the nuspec of the package,
-and its supplier defaults to the package authors. It sets `SbomMarkConformance` to `ntia-2021`, so
-that `dotnet pack` evaluates the same conformance profile as the CI gate, `SbomMarkRandomIdentity` to `true`, and
-`SbomMarkNamespaceBaseUri` to the SBOM namespace of the repository. It also lists `SBM3046` and
-`SBM3049` in `WarningsNotAsErrors`, so that a stale license review stays a visible warning instead of failing
-the build. The tool is multi-targeted,
-so the package ships one runtime folder per target framework, and every shipped binary is recorded under
-the component that brought it. The project references no sibling projects, so it needs neither bundled
-assets nor a list of published projects.
+The MSBuild extension is a build-time package reference of the tool project (`PrivateAssets="all"`), so it never becomes
+a dependency of the tool package. The tool project sets no SBOM supplier property: the package name and version come
+from the nuspec of the package, and the supplier defaults to the package authors. The SBOM identity (the SPDX document
+namespace and the CycloneDX serial number) is applied at pack time: it is random for every pack, under the namespace
+base of the repository. It sets `SbomMarkConformance` to `ntia-2021`, so that `dotnet pack` evaluates the same
+conformance profile as the CI gate, `SbomMarkRandomIdentity` to `true`, and `SbomMarkNamespaceBaseUri` to the SBOM
+namespace of the repository. It also lists `SBM3046` and `SBM3049` in `WarningsNotAsErrors`, so that a stale license
+review stays a visible warning instead of failing the build. The tool is multi-targeted, so the package ships one
+runtime folder per target framework, and every shipped binary is recorded under the component that brought it. The
+project references no sibling projects, so it needs neither bundled assets nor a list of published projects.
 
 The `sbommark` command is also consumed as a dotnet tool restored from the tool manifest. The CI build job runs
 `dotnet sbommark --validate --results artifacts/sbommark-self-validation-{os}.trx` before the build. After `dotnet pack`
