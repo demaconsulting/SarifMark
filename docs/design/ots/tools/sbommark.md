@@ -53,9 +53,9 @@ evidence. The build-docs job downloads the package of the Ubuntu build, which th
 persistent state.
 
 The shipped third-party packages carry reviewed concluded licenses in the SBOMs: the tool project states
-each review with a `SbomMarkConclude` item (package, reviewed version range, declared license, concluded
-license, and reason), so a changed license or a version outside the reviewed range (the next major version, or
-the next minor version for 0.x packages) surfaces as a build warning until it is reviewed again.
+each review with a `SbomMarkConclude` item (package, declared license, concluded license, and reason) that has no
+version, so it covers every resolved version of the package, and a package that stops declaring the reviewed
+license surfaces as a build warning (SBM3049) until it is reviewed again.
 
 The tool project sets `SbomMarkDecorationFile` to `sbom-decoration.yaml`, which credits Simon Cropp as the
 supplier and manufacturer of the source-only Polyfill package, whose nuspec names only the package as its author,
